@@ -1,6 +1,5 @@
 'use client';
 import Link from 'next/link';
-import {ThemeToggle} from '../components/ui';
 import {HomeExtras} from '../components/review';
 import {Cluster} from '../components/cluster';
 
@@ -29,7 +28,6 @@ function HeroArt(){return <div className="hero-art" aria-hidden="true">
 </div>}
 function FeatureIcon({kind}:{kind:'book'|'terminal'|'layers'}){return <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==='book'?<><path d="M16 7c-4-3-8-3-12-2v20c4-1 8-1 12 2 4-3 8-3 12-2V5c-4-1-8-1-12 2Z"/><path d="M16 7v20"/></>:kind==='terminal'?<><rect x="3" y="5" width="26" height="22" rx="4"/><path d="m8 12 5 4-5 4m9 0h7"/></>:<><path d="m16 3 13 8-13 8-13-8 13-8Zm-13 14 13 8 13-8M3 23l13 8 13-8"/></>}</svg>}
 export default function Home(){return <main className="shell home">
-  <header className="home-nav"><Link href="/" className="brand"><Wheel small/>KubeLearn<span className="brand-dot">.</span></Link><nav aria-label="Main navigation" className="home-nav-links"><Link href="/learn">Learn</Link><Link href="/playground">Playground</Link><Link href="/challenges">Challenges</Link></nav><div className="home-nav-actions"><ThemeToggle/><Link className="nav-login" href="/login">Log in</Link><Link className="primary nav-signup" href="/signup">Sign up</Link></div></header>
   <section className="hero home-hero" aria-labelledby="hero-heading">
     <div className="hero-copy"><p className="hero-eyebrow"><span/> THE CLOUD NATIVE LEARNING LAB</p><h1 id="hero-heading">Make<br className="hero-break"/> Kubernetes<br className="hero-break"/> <em>click.</em></h1><p className="hero-description">Learn the way engineers do. Explore real concepts, run simulated kubectl commands and build cloud-native confidence — one lesson at a time.</p><div className="hero-actions"><Link className="primary hero-primary" href="/learn">Start learning <span aria-hidden="true">↗</span></Link><Link className="outline-button hero-secondary" href="/playground">Try the playground <span aria-hidden="true">→</span></Link></div><p className="hero-note">Free to explore · No cluster setup needed</p></div>
     <HeroArt/>

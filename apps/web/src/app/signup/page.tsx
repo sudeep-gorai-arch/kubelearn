@@ -1,2 +1,2 @@
-import {Account} from '../../components/account';
-export default function Page(){return <Account mode="signup"/>}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/login')}
