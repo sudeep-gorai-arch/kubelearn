@@ -28,3 +28,24 @@ jobs:
           name: dependency-lockfile
           path: package-lock.json
           retention-days: 3
+  persist-lockfile:
+    needs: audit
+    if: github.ref == 'refs/heads/security/launch-hardening'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-lockfile
+      - name: Commit audited lockfile only to isolated branch
+        run: |
+          test -s package-lock.json
+          git add -- package-lock.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Pin audited dependency resolution"
+          git push origin HEAD:refs/heads/security/launch-hardening

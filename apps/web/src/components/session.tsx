@@ -20,5 +20,5 @@ export async function accountAction(action:'logout'|'reset'|'delete'){
  generation++;emit(action==='reset'?{status:'loading',profile:null}:{status:'guest',profile:null});
  // Remove legacy browser-only activity, which is not safe to attribute to a particular account.
  for(const k of ['kubelearn.progress.v1','kubelearn.review.v1','kubelearn.challenges.scores.v1'])try{localStorage.removeItem(k)}catch{}
- location.href=action==='reset'?'/profile':'/';
+ window.location.assign(new URL(action==='reset'?'/profile':'/',window.location.origin).href);
 }
