@@ -27,11 +27,11 @@ app.post('/auth/google',authLimit,async(q,r)=>{
  if(!payload?.sub||!payload.email||!payload.email_verified||(payload as {nonce?:string}).nonce!==nonce)throw err(401,'Invalid Google credential');
  // Google's subject is the stable identity. Never auto-link by email.
  const email=z.string().email().max(254).parse(payload.email.toLowerCase());
- const name=typeof payload.name==='string'?payload.name.slice(0,150):null;let picture:string|null=null;try{const url=new URL(payload.picture??'');if(url.protocol==='https:'&&url.hostname.endsWith('.googleusercontent.com')&&url.href.length<=2048)picture=url.href}catch{}
+ const name=[payload.name,[payload.given_name,payload.family_name].filter(Boolean).join(' ')].find(v=>typeof v==='string'&&v.trim())?.trim().slice(0,150)??null;let picture:string|null=null;try{const url=new URL(payload.picture??'');if(url.protocol==='https:'&&url.hostname.endsWith('.googleusercontent.com')&&url.href.length<=2048)picture=url.href}catch{}
  let user=await db.user.findUnique({where:{googleId:payload.sub}});
  if(!user){if(await db.user.findUnique({where:{email}}))throw err(409,'This email already has an account. Sign in with your existing method.');
  user=await db.user.create({data:{email,googleId:payload.sub,timezone:b.timezone,name,picture}});}
- else user=await db.user.update({where:{id:user.id},data:{name,picture}});
+ else user=await db.user.update({where:{id:user.id},data:{...(name?{name}:{}),...(picture?{picture}:{})}});
  await issue(r,user.id);r.json({id:user.id});
 });
 
