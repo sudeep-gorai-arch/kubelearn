@@ -329,3 +329,39 @@ p{color:rgb(var(--muted))}
 
 /* Playground quick-action buttons: coral, with accessible dark text. */
 .sim .sim-quick-actions button:not(.sim-pod){background:#E76F51;border-color:#E76F51;color:#10242C;transition:background .18s,border-color .18s,transform .18s}.sim .sim-quick-actions button:not(.sim-pod):hover{background:#F38D72;border-color:#F38D72;transform:translateY(-2px)}.sim .sim-quick-actions button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}@media(prefers-reduced-motion:reduce){.sim .sim-quick-actions button{transition:none;transform:none!important}}
+
+/* Learning journey: staggered entrance on the wrapper; independent card focus. */
+.quest-maze .maze-row{--quest-highlight:var(--line);--quest-glow:#26465317}
+.quest-maze .maze-done{--quest-highlight:var(--teal);--quest-glow:#2A9D8F30}
+.quest-maze .maze-active{--quest-highlight:var(--coral);--quest-glow:#E76F5140}
+.quest-maze .maze-locked{--quest-highlight:#849CA0;--quest-glow:#2646531A}
+.dark .quest-maze .maze-locked{--quest-highlight:#57747B;--quest-glow:#08171D66}
+.quest-maze .maze-card{position:relative;isolation:isolate;transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease,border-color .28s ease}
+.quest-maze .maze-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at top left,var(--quest-glow),transparent 65%);opacity:0;transition:opacity .3s ease}
+.quest-maze .maze-active .maze-card::before{opacity:.6}
+.quest-maze .maze-active .maze-card{box-shadow:0 8px 28px #E76F5126,0 0 0 1px #E76F5122}
+.quest-maze .maze-card:focus-within{transform:translateY(-5px);border-color:var(--quest-highlight);box-shadow:0 13px 32px var(--quest-glow),0 0 0 1px var(--quest-highlight)}
+.quest-maze .maze-card:focus-within::before{opacity:1}
+.quest-maze .maze-card h2,.quest-maze .maze-xp{transition:transform .25s ease,color .25s ease}
+.quest-maze .maze-node{transition:box-shadow .28s ease,border-color .28s ease}
+.quest-maze .maze-card-wrap::after{transition:border-color .28s ease}
+.quest-maze .maze-card-wrap:focus-within::after{border-color:var(--quest-highlight)}
+.quest-maze .maze-action:focus-visible{outline:3px solid var(--quest-highlight);outline-offset:4px}
+@media(hover:hover) and (pointer:fine){
+ .quest-maze .maze-card:hover{transform:translateY(-6px) scale(1.008);border-color:var(--quest-highlight);box-shadow:0 15px 34px var(--quest-glow),0 0 0 1px var(--quest-highlight)}
+ .quest-maze .maze-card:hover::before{opacity:1}
+ .quest-maze .maze-card:hover h2,.quest-maze .maze-card:focus-within h2{transform:translateY(-1px)}
+ .quest-maze .maze-card:hover .maze-xp{transform:scale(1.05)}
+ .quest-maze .maze-row:has(.maze-card:hover) .maze-node,.quest-maze .maze-row:focus-within .maze-node{border-color:var(--quest-highlight);box-shadow:0 0 0 5px var(--quest-glow),0 5px 14px var(--quest-glow)}
+ .quest-maze .maze-card-wrap:hover::after{border-color:var(--quest-highlight)}
+}
+.maze-active .maze-node{position:relative}
+.maze-active .maze-node::after{content:"";position:absolute;inset:-7px;border:2px solid var(--coral);border-radius:50%;pointer-events:none;animation:quest-node-ripple 2.3s ease-out 3 both}
+@keyframes quest-node-ripple{0%{transform:scale(.95);opacity:.65}85%,100%{transform:scale(1.5);opacity:0}}
+.maze-path-flow{fill:none;stroke:#F4EDE4;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:3 15;opacity:.85;animation:quest-path-flow 1.35s linear 4}
+.dark .maze-path-flow{stroke:#A1E6D8}
+@keyframes quest-path-flow{to{stroke-dashoffset:-36}}
+.maze-mascot svg{animation:quest-mascot-float 2.7s ease-in-out 2}
+@keyframes quest-mascot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(max-width:900px){.quest-maze .maze-card:focus-within{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.quest-maze .maze-card,.quest-maze .maze-card::before,.quest-maze .maze-node,.quest-maze .maze-card h2,.quest-maze .maze-xp,.quest-maze .maze-card-wrap::after{transition:none!important}.quest-maze .maze-card:hover,.quest-maze .maze-card:focus-within,.quest-maze .maze-card h2,.quest-maze .maze-xp{transform:none!important}.maze-active .maze-node::after,.maze-path-flow,.maze-mascot svg{animation:none!important}.maze-active .maze-node::after{opacity:0}}
