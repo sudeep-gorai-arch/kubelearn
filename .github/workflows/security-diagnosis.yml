@@ -1,0 +1,24 @@
+name: Security dependency diagnosis
+on:
+  push:
+    branches: [security/launch-hardening]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve dependencies and audit
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit
+          npm audit --json > /tmp/full-audit.json || true
+          npm audit --omit=dev --json > /tmp/prod-audit.json || true
+          node -e 'for (const f of ["full","prod"]) { const a=JSON.parse(require("fs").readFileSync("/tmp/"+f+"-audit.json","utf8")); console.log("AUDIT_"+f.toUpperCase(),JSON.stringify({summary:a.metadata?.vulnerabilities,error:a.error,findings:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,via:v.via,fixAvailable:v.fixAvailable,nodes:v.nodes}))})); }'
+          node -e 'const l=require("./package-lock.json");for(const [p,v] of Object.entries(l.packages))if(/node_modules\/(next|react|react-dom|prisma|@prisma\/client|zod|vitest|vite|esbuild|postcss|effect|deepmerge-ts)$/.test(p))console.log(p,v.version)'
