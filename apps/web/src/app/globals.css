@@ -221,3 +221,10 @@ p{color:rgb(var(--muted))}
 .dark .home-feature .feature-link{background:#69d4c0;border-color:#69d4c0;color:#102e32}
 .dark .home-feature .feature-link:hover{background:#a1e6d8;border-color:#a1e6d8}
 @media(prefers-reduced-motion:reduce){.home-feature .feature-link{transition:none;transform:none!important}}
+
+/* Compact coral action buttons in Keep learning. */
+.keep-learning .review-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.keep-learning .review-action,.home-review .keep-learning button.review-action{display:inline-flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;min-height:44px;padding:11px 20px;gap:8px;border:1px solid #E76F51;border-radius:999px;background:#E76F51;color:#10242C;font-size:.9rem;font-weight:750;line-height:1.4;text-decoration:none;transition:background .18s,transform .18s,box-shadow .18s}
+.keep-learning .review-action:hover,.home-review .keep-learning button.review-action:hover{background:#F38D72;border-color:#F38D72;transform:translateY(-2px);box-shadow:0 5px 14px #26465320;text-decoration:none}
+.keep-learning .review-action:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.keep-learning .review-action{transition:none;transform:none!important}}
