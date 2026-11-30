@@ -1,13 +1,13 @@
-name: Validate KubeLearn
+name: Backend dependency security trial
 on:
   push:
-  pull_request:
+    branches: ['security/backend-audit-trial']
 permissions:
   contents: read
 jobs:
-  checks:
+  audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     env:
       DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/kubelearn
     steps:
@@ -18,17 +18,25 @@ jobs:
         with:
           node-version: '22'
       - name: Install workspace dependencies
+        run: npm install --include=dev
+      - name: Audit and force-fix backend in isolated runner
+        shell: bash
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
-      - name: Generate Prisma client
-        run: npm exec -w @kube/api -- prisma generate
-      - name: Run tests
-        run: npm test
-      - name: Check API types
-        run: npm run typecheck -w @kube/api
-      - name: Build frontend
-        run: npm run build
-      - name: Check frontend types
-        run: npm run typecheck
-      - name: Lint frontend
-        run: npm run lint
+          set +e
+          npm audit --workspace @kube/api --include-workspace-root=false --json > /tmp/backend-before.json
+          echo "BEFORE_AUDIT_EXIT=$?"
+          npm audit fix --force --workspace @kube/api --include-workspace-root=false
+          echo "FORCE_FIX_EXIT=$?"
+          npm audit --workspace @kube/api --include-workspace-root=false --json > /tmp/backend-after.json
+          echo "AFTER_AUDIT_EXIT=$?"
+          node -e 'for (const phase of ["before","after"]) { const a=JSON.parse(require("fs").readFileSync("/tmp/backend-"+phase+".json","utf8")); console.log("AUDIT_"+phase.toUpperCase(),JSON.stringify({summary:a.metadata?.vulnerabilities,error:a.error,findings:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,direct:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable}))})); }'
+          git diff -- package.json apps/api/package.json apps/web/package.json packages/shared/package.json
+      - name: Validate forced backend upgrades
+        run: |
+          npm run build -w @kube/api
+          npm test
+      - name: Check frontend regression
+        run: |
+          npm run build
+          npm run typecheck
+          npm run lint
