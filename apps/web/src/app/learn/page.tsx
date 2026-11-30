@@ -1,27 +1,29 @@
 'use client';
 import Link from 'next/link';
+import {Fragment} from 'react';
 import {lessons,lessonGroups} from '@kube/shared';
 import {motion,useReducedMotion} from 'framer-motion';
 import {Mascot,ProgressRing,Badge} from '../../components/ui';
 import {useProgress,xpOf} from '../../components/progress';
 
+function stageTitle(group:{id:string;title:string}){return group.id==='foundations'?'Beginner':group.id==='advanced'?'Advanced & production':group.title}
 function Lock(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>}
 export default function MapPage(){
  const {progress,ready}=useProgress();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));const completed=progress.completed.length;
  return <main className="shell learning quest-page">
   <header className="map-head"><div><Badge>YOUR LEARNING PATH</Badge><h1>Cluster quest<span className="quest-title-dot">.</span></h1><p>Follow the trail, unlock Kubernetes milestones and master your cluster.</p><div className="quest-overview"><span>{completed} of {lessons.length} milestones</span><span>✦ {xpOf(progress)} XP earned</span></div></div><div className="xp-panel"><ProgressRing value={Math.round(completed/lessons.length*100)}/><strong>{xpOf(progress)} XP</strong></div></header>
   <div className="quest-intro"><div><span className="section-kicker">THE KUBERNETES JOURNEY</span><h2>One milestone at a time.</h2></div><div className="quest-legend"><span><i className="legend-dot legend-done"/>Completed</span><span><i className="legend-dot legend-current"/>Current</span><span><i className="legend-dot legend-locked"/>Locked</span></div></div>
-  <nav className="curriculum-stages" aria-label="Course stages">{lessonGroups.map(g=><a key={g.id} href={`#stage-${g.id}`}><strong>{g.title}</strong><span>{g.lessonIds.length} lessons · {g.description}</span></a>)}</nav><section className="quest-map quest-maze" aria-label="Kubernetes lesson map">
+  <nav className="curriculum-stages" aria-label="Course stages">{lessonGroups.map(g=><a key={g.id} href={`#stage-${g.id}`}><strong>{stageTitle(g)}</strong><span>{g.lessonIds.length} lessons · {g.description}</span></a>)}</nav><section className="quest-map quest-maze" aria-label="Kubernetes lesson map">
    <div className="trail-start"><span>START</span><i/></div>
    {lessons.map((l,i)=>{
     const group=lessonGroups.find(g=>g.lessonIds.includes(l.id));const done=progress.completed.includes(l.id),active=ready&&i===current,side=i%2?'right':'left',x=i%2?76:24;
     const upper=i===0?`M50 0 C50 22 ${x} 22 ${x} 50`:`M50 0 C50 23 ${x} 23 ${x} 50`;
     const lower=`M${x} 50 C${x} 77 50 77 50 100`;
-    return <article key={l.id} id={group?.lessonIds[0]===l.id?`stage-${group.id}`:undefined} className={'maze-row '+side+(done?' maze-done':active?' maze-active':' maze-locked')}>
+    return <Fragment key={l.id}>{group&&group.lessonIds[0]===l.id&&<div className={'quest-stage-divider stage-'+group.id} id={`stage-${group.id}`}><h2>{stageTitle(group)}</h2><span>{group.lessonIds.length} lessons</span></div>}<article className={'maze-row '+side+(done?' maze-done':active?' maze-active':' maze-locked')}>
       <div className="maze-track" aria-hidden="true"><svg className="maze-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={upper+' '+lower} className="maze-path-base" vectorEffect="non-scaling-stroke"/>{(done||active)&&<path d={done?upper+' '+lower:upper} className="maze-path-filled" vectorEffect="non-scaling-stroke"/>}</svg><div className="maze-node-position" style={{left:x+'%'}}><motion.div className="maze-node" initial={false} animate={active&&!reduced?{scale:[1,1.08,1]}:{scale:1}} transition={active&&!reduced?{duration:2.2,repeat:Infinity,ease:'easeInOut'}:{duration:0}}>{done?'✓':active?'⬡':<Lock/>}</motion.div><span className="maze-step">{String(i+1).padStart(2,'0')}</span></div></div>
-      <div className="maze-card-wrap"><motion.div className="quest-copy maze-card" initial={reduced?false:{opacity:0,y:12}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.32,delay:.04}}>{group?.lessonIds[0]===l.id&&<span className="maze-stage-label">{group.title.toUpperCase()} · {group.lessonIds.length} LESSONS</span>}<div className="maze-card-top"><Badge tone={done?'success':active?'warning':'neutral'}>{done?'Completed':active?'Current quest':'Locked'}</Badge><span className="maze-xp">+{l.xp} XP</span></div><h2>{l.title}</h2><p>{l.summary}</p>{ready&&(done||active)?<Link className="primary maze-action" href={`/learn/${l.id}`}>{done?'Replay lesson':'Begin quest'} <span aria-hidden="true">→</span></Link>:<span className="maze-lock-text"><Lock/> Complete the previous milestone</span>}{!l.steps.length&&<small>Coming in a future phase</small>}</motion.div></div>
+      <div className="maze-card-wrap"><motion.div className="quest-copy maze-card" initial={reduced?false:{opacity:0,y:12}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.32,delay:.04}}><div className="maze-card-top"><Badge tone={done?'success':active?'warning':'neutral'}>{done?'Completed':active?'Current quest':'Locked'}</Badge><span className="maze-xp">+{l.xp} XP</span></div><h2>{l.title}</h2><p>{l.summary}</p>{ready&&(done||active)?<Link className="primary maze-action" href={`/learn/${l.id}`}>{done?'Replay lesson':'Begin quest'} <span aria-hidden="true">→</span></Link>:<span className="maze-lock-text"><Lock/> Complete the previous milestone</span>}{!l.steps.length&&<small>Coming in a future phase</small>}</motion.div></div>
       {active&&<div className="maze-mascot"><Mascot expression="happy"/><span>You are here!</span></div>}
-    </article>
+    </article></Fragment>
    })}
    <div className="trail-end"><div className="trail-trophy" aria-hidden="true">✦</div><strong>Cluster champion</strong><span>{completed===lessons.length?'All milestones complete!':'Your foundation for real-world Kubernetes practice'}</span></div>
   </section>
