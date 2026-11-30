@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
+import {lessons} from '@kube/shared';
 import {useEffect,useRef} from 'react';
 import {HomeExtras} from '../components/review';
 import {Cluster} from '../components/cluster';
 
 const features=[
-  {number:'01',title:'Learn the fundamentals',body:'From Pods and Deployments to networking and storage. Follow eight guided lessons at your own pace.',href:'/learn',action:'Explore lessons',icon:'book'},
+  {number:'01',title:'Learn the fundamentals',body:'From Pods and Deployments to networking and storage. Follow guided lessons from basics to advanced Kubernetes at your own pace.',href:'/learn',action:'Explore lessons',icon:'book'},
   {number:'02',title:'Practice in a cluster',body:'Run kubectl commands, edit YAML and watch your simulated cluster react in real time.',href:'/playground',action:'Open playground',icon:'terminal'},
   {number:'03',title:'Solve real scenarios',body:'Build troubleshooting confidence with hands-on challenges, then revisit topics with spaced review.',href:'/challenges',action:'Try challenges',icon:'layers'},
 ] as const;
@@ -33,7 +34,7 @@ export default function Home(){const featureGrid=useRef<HTMLDivElement>(null);us
     <div className="hero-copy"><p className="hero-eyebrow"><span/> THE CLOUD NATIVE LEARNING LAB</p><h1 id="hero-heading">Make<br className="hero-break"/> Kubernetes<br className="hero-break"/> <em>click.</em></h1><p className="hero-description">Learn the way engineers do. Explore real concepts, run simulated kubectl commands and build cloud-native confidence — one lesson at a time.</p><div className="hero-actions"><Link className="primary hero-primary" href="/learn">Start learning <span aria-hidden="true">↗</span></Link><Link className="outline-button hero-secondary" href="/playground">Try the playground <span aria-hidden="true">→</span></Link></div><p className="hero-note">Free to explore · No cluster setup needed</p></div>
     <HeroArt/>
   </section>
-  <section className="home-stats" aria-label="Learning overview"><div><strong>08</strong><span>Guided lessons</span></div><div><strong>08</strong><span>Hands-on challenges</span></div><div><strong>01</strong><span>Interactive sandbox</span></div></section>
+  <section className="home-stats" aria-label="Learning overview"><div><strong>{lessons.length}</strong><span>Guided lessons</span></div><div><strong>08</strong><span>Hands-on challenges</span></div><div><strong>01</strong><span>Interactive sandbox</span></div></section>
   <section className="features home-features" id="features"><div className="section-intro"><div><p className="section-kicker">01 / THE LEARNING EXPERIENCE</p><h2>Big concepts.<br/>Small steps.</h2></div><p>Build your skills through visual explanations, guided practice and a safe Kubernetes simulator.</p></div><div className="home-feature-grid" ref={featureGrid}>{features.map(f=><article className="home-feature panel" key={f.href}><div className="feature-top"><FeatureIcon kind={f.icon}/><span>{f.number}</span></div><h3>{f.title}</h3><p>{f.body}</p><Link href={f.href} className="feature-link">{f.action} <span aria-hidden="true">↗</span></Link></article>)}</div></section>
   <section className="home-lab"><div><p className="section-kicker">02 / INTERACTIVE SANDBOX</p><h2>See how a cluster works.</h2><p>Explore control planes, worker nodes and Pods. Experiment without touching a production environment.</p><Link href="/playground" className="primary inline-cta">Launch sandbox →</Link></div><div className="lab-art"><Cluster/></div></section>
   <section className="home-review"><HomeExtras/></section>

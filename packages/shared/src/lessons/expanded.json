@@ -1,0 +1,1305 @@
+{
+  "foundation": [
+    {
+      "id": "containers",
+      "title": "Containers & Kubernetes",
+      "summary": "Start from zero: images, containers, orchestration and declarative state.",
+      "xp": 100,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "From application to container",
+          "body": "An image packages application files, dependencies and metadata. A running container is an isolated process created from that image; containers normally share their host kernel. A registry stores and distributes images. Tags can change, whereas a digest identifies image content.",
+          "diagram": true,
+          "diagramText": "Source code → Image → Registry → Container"
+        },
+        {
+          "type": "explain",
+          "title": "Why orchestrate containers?",
+          "body": "Manually running containers on many machines makes recovery, networking and scaling difficult. Kubernetes schedules container workloads onto nodes, maintains desired state and provides APIs for services and configuration. It is not a container image builder or a replacement for application design.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Try a tiny application",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nIn an isolated test cluster, run: kubectl create deployment hello --image=nginx:1.27\nkubectl get deployments,pods\nkubectl delete deployment hello\nExpected: a Deployment creates a Pod, and deleting the Deployment removes its managed workload.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What does a container image represent?",
+          "options": [
+            "A running process",
+            "A package used to create containers",
+            "A Kubernetes node"
+          ],
+          "answer": 1,
+          "feedback": "An image is a reusable package; a container is a running instance."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Why use an image digest?",
+          "options": [
+            "It identifies specific image content",
+            "It creates a Service",
+            "It increases replica count"
+          ],
+          "answer": 0,
+          "feedback": "A digest refers to content instead of a mutable tag."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is Kubernetes primarily responsible for?",
+          "options": [
+            "Compiling every application",
+            "Replacing Linux",
+            "Managing desired container workload state"
+          ],
+          "answer": 2,
+          "feedback": "Kubernetes orchestrates workloads through declarative APIs."
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "Cluster architecture",
+      "summary": "Understand control plane, etcd, scheduler, controllers, kubelet and networking.",
+      "xp": 100,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Control plane",
+          "body": "The API server exposes Kubernetes APIs. etcd stores cluster state. The scheduler selects suitable nodes for unscheduled Pods; controllers reconcile desired state with observed state. The API server mediates normal access to cluster state.",
+          "diagram": true,
+          "diagramText": "kubectl → API server → etcd"
+        },
+        {
+          "type": "explain",
+          "title": "Worker nodes",
+          "body": "The kubelet ensures assigned Pods run through the container runtime (CRI). Network plugins implement Pod networking; kube-proxy or a replacement implements Service traffic forwarding. The scheduler does not start containers itself.",
+          "diagram": true,
+          "diagramText": "Scheduler → Node assignment → kubelet → Container runtime"
+        },
+        {
+          "type": "explain",
+          "title": "Inspect a test cluster",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl cluster-info\nkubectl get nodes -o wide\nkubectl get pods -n kube-system\nkubectl describe node <test-node>\nLook at node conditions, capacity and allocatable resources. Never modify a production cluster for practice.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Where is cluster state stored?",
+          "options": [
+            "CoreDNS",
+            "etcd",
+            "kubelet"
+          ],
+          "answer": 1,
+          "feedback": "etcd is the backing key-value store."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Who chooses a node for a new Pod?",
+          "options": [
+            "Scheduler",
+            "Container registry",
+            "kubectl"
+          ],
+          "answer": 0,
+          "feedback": "The scheduler filters and scores candidate nodes."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Who manages running Pods on a worker?",
+          "options": [
+            "etcd",
+            "Ingress controller",
+            "kubelet"
+          ],
+          "answer": 2,
+          "feedback": "The kubelet coordinates with the runtime."
+        }
+      ]
+    },
+    {
+      "id": "kubectl",
+      "title": "kubectl & YAML basics",
+      "summary": "Use contexts, namespaces, declarative manifests and safe inspection commands.",
+      "xp": 100,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Understand API objects",
+          "body": "A manifest includes apiVersion, kind, metadata and often spec. The spec declares intended state; status reports observed state. Use kubectl explain to inspect fields. Contexts select cluster, user and namespace, so verify the current context before changes.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Declarative workflow",
+          "body": "kubectl apply -f file.yaml submits desired state. kubectl get shows resources, describe shows details and events, logs reads container output, and diff previews proposed changes. kubectl delete removes resources; scope commands carefully.",
+          "diagram": true,
+          "diagramText": "Manifest → API server → Controllers → Observed status"
+        },
+        {
+          "type": "explain",
+          "title": "Inspect before you apply",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl config current-context\nkubectl get namespaces\nkubectl explain pod.spec.containers\nkubectl apply --dry-run=server -f pod.yaml\nUse the repaired manifest from the next step as pod.yaml on a test cluster.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Fix the API kind",
+          "starter": "apiVersion: v1\nkind: Pods\nmetadata:\n  name: yaml-demo\nspec:\n  containers:\n  - name: web\n    image: nginx:1.27\n",
+          "solution": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: yaml-demo\nspec:\n  containers:\n  - name: web\n    image: nginx:1.27\n",
+          "hints": [
+            "Kind is singular and case-sensitive."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which command checks the active context?",
+          "options": [
+            "kubectl config current-context",
+            "kubectl logs",
+            "kubectl rollout undo"
+          ],
+          "answer": 0,
+          "feedback": "Always verify the target cluster before modifying it."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What does spec describe?",
+          "options": [
+            "Only logs",
+            "Desired state",
+            "Current node metrics"
+          ],
+          "answer": 1,
+          "feedback": "Controllers attempt to reconcile spec with reality."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which command shows detailed resource events?",
+          "options": [
+            "kubectl create",
+            "kubectl version",
+            "kubectl describe"
+          ],
+          "answer": 2,
+          "feedback": "Describe is useful for inspecting object conditions and events."
+        }
+      ]
+    }
+  ],
+  "advanced": [
+    {
+      "id": "labels",
+      "title": "Labels, selectors & annotations",
+      "summary": "Organize workloads and understand selector matching.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Labels and selectors",
+          "body": "Labels are key-value metadata used to select objects. A Service selector targets matching Pods in its namespace. A Deployment selector must match its Pod template labels. Annotations store non-identifying metadata, such as tool configuration.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Avoid accidental matches",
+          "body": "Use distinct app and component labels; avoid overlapping controllers. A selector that matches no Pods can produce an empty EndpointSlice even when containers run.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Trace a selector",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get pods --show-labels\nkubectl get pods -l app=web\nkubectl get endpointslices -l kubernetes.io/service-name=web\nCompare the Service selector to the Pod labels.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Repair Service selection",
+          "starter": "apiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  selector:\n    app: api\n  ports:\n  - port: 80\n    targetPort: 80\n",
+          "solution": "apiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  selector:\n    app: web\n  ports:\n  - port: 80\n    targetPort: 80\n",
+          "hints": [
+            "The intended Pods carry app: web."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What selects Pods for a Service?",
+          "options": [
+            "Annotations",
+            "Labels and selectors",
+            "Pod logs"
+          ],
+          "answer": 1,
+          "feedback": "Selectors match labels."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What must match Deployment selector?",
+          "options": [
+            "Pod template labels",
+            "Service port",
+            "Node hostname"
+          ],
+          "answer": 0,
+          "feedback": "Deployment ownership depends on matching labels."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Where should non-identifying metadata go?",
+          "options": [
+            "Container command",
+            "Node taint",
+            "Annotations"
+          ],
+          "answer": 2,
+          "feedback": "Annotations carry descriptive or tool metadata."
+        }
+      ]
+    },
+    {
+      "id": "probes",
+      "title": "Health probes & lifecycle",
+      "summary": "Keep unhealthy workloads out of traffic and distinguish readiness, liveness and startup.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Three different probes",
+          "body": "Readiness decides whether a Pod should receive traffic through Services. Liveness detects a container that should be restarted. Startup protects a slow-starting application by deferring liveness and readiness until startup succeeds. Probes are not substitutes for proper application error handling.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Lifecycle and graceful shutdown",
+          "body": "A terminating Pod is removed from normal Service routing; the kubelet signals containers and allows a grace period before forceful termination. Configure application shutdown and choose reasonable probe timeouts to avoid restart loops.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Inspect health",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl describe pod <pod>\n kubectl logs <pod> --previous\nLook for Unhealthy events, restart count and readiness conditions. Change one probe at a time in a disposable Deployment.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Repair readiness port",
+          "starter": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: health-demo\nspec:\n  containers:\n  - name: web\n    image: nginx:1.27\n    readinessProbe:\n      httpGet:\n        path: /\n        port: 8080\n",
+          "solution": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: health-demo\nspec:\n  containers:\n  - name: web\n    image: nginx:1.27\n    readinessProbe:\n      httpGet:\n        path: /\n        port: 80\n",
+          "hints": [
+            "The nginx container serves HTTP on port 80."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which probe controls Service traffic eligibility?",
+          "options": [
+            "Liveness",
+            "Readiness",
+            "Startup only"
+          ],
+          "answer": 1,
+          "feedback": "Readiness determines whether a container is ready to serve."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which failed probe can restart a container?",
+          "options": [
+            "Liveness",
+            "Readiness",
+            "Service selector"
+          ],
+          "answer": 0,
+          "feedback": "Liveness failure triggers a restart according to policy."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What helps slow startup?",
+          "options": [
+            "A NodePort",
+            "Removing all health checks",
+            "A startup probe"
+          ],
+          "answer": 2,
+          "feedback": "Startup probes postpone the other probes until startup succeeds."
+        }
+      ]
+    },
+    {
+      "id": "jobs",
+      "title": "Jobs & CronJobs",
+      "summary": "Run finite tasks, scheduled work and retry-safe batch processing.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Jobs",
+          "body": "A Job runs Pods until the desired number of successful completions. parallelism controls concurrent Pods, completions controls required successful completions, and backoffLimit bounds retries. Use restartPolicy Never or OnFailure for Job Pods.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "CronJobs",
+          "body": "A CronJob creates Jobs on a cron schedule. concurrencyPolicy controls overlapping Jobs created by that CronJob. Jobs can be created more than once or missed in some circumstances, so design idempotent tasks.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Run a batch task",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl create job hello-job --image=busybox:1.36 -- echo hello\nkubectl get jobs,pods\nkubectl logs job/hello-job\nkubectl delete job hello-job",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Schedule one job every five minutes",
+          "starter": "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: hello\nspec:\n  schedule: '* * * * *'\n  concurrencyPolicy: Forbid\n  jobTemplate:\n    spec:\n      template:\n        spec:\n          restartPolicy: Never\n          containers:\n          - name: hello\n            image: busybox:1.36\n            command: ['echo', 'hello']\n",
+          "solution": "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: hello\nspec:\n  schedule: '*/5 * * * *'\n  concurrencyPolicy: Forbid\n  jobTemplate:\n    spec:\n      template:\n        spec:\n          restartPolicy: Never\n          containers:\n          - name: hello\n            image: busybox:1.36\n            command: ['echo', 'hello']\n",
+          "hints": [
+            "The first cron field represents minutes."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which workload runs to completion?",
+          "options": [
+            "Job",
+            "Deployment",
+            "Service"
+          ],
+          "answer": 0,
+          "feedback": "A Job tracks successful task completion."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What schedules Jobs?",
+          "options": [
+            "ReplicaSet",
+            "CronJob",
+            "ConfigMap"
+          ],
+          "answer": 1,
+          "feedback": "CronJobs create Jobs at scheduled times."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "How should scheduled tasks handle retries?",
+          "options": [
+            "Always assume exactly once",
+            "Disable all logs",
+            "Make operations idempotent"
+          ],
+          "answer": 2,
+          "feedback": "Retries and duplicate runs should be safe."
+        }
+      ]
+    },
+    {
+      "id": "stateful-daemon",
+      "title": "StatefulSets & DaemonSets",
+      "summary": "Choose controllers for stable identities or node-level agents.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "StatefulSet",
+          "body": "StatefulSets provide stable ordinal Pod identities and persistent storage relationships. A governing headless Service can provide stable DNS. StatefulSets are useful for stateful systems but do not automatically implement database replication or backups.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "DaemonSet",
+          "body": "A DaemonSet places a Pod on each eligible node, or a selected subset. Common uses are node-level logging, metrics and networking agents. A Deployment suits interchangeable stateless replicas.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Inspect workload identity",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get statefulsets,daemonsets -A\nkubectl get pods -o wide -n kube-system\nObserve node placement and stable ordinal names in a test cluster. Don't modify system workloads.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which controller supplies stable ordinal identities?",
+          "options": [
+            "Deployment",
+            "StatefulSet",
+            "Job"
+          ],
+          "answer": 1,
+          "feedback": "StatefulSets maintain named identities such as app-0."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which controller fits a per-node logging agent?",
+          "options": [
+            "DaemonSet",
+            "CronJob",
+            "ReplicaSet with one replica"
+          ],
+          "answer": 0,
+          "feedback": "DaemonSets maintain Pods on eligible nodes."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Does a StatefulSet automatically replicate a database?",
+          "options": [
+            "Yes for every image",
+            "Yes if a PVC exists",
+            "No, the application must implement replication"
+          ],
+          "answer": 2,
+          "feedback": "Stable storage and identity do not replace database architecture."
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "title": "Resource requests, limits & quotas",
+      "summary": "Control CPU and memory, plan capacity and understand resource pressure.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Requests vs limits",
+          "body": "The scheduler uses resource requests to assess fit. CPU limits may throttle CPU use; exceeding a memory limit can trigger an OOM kill. CPU is measured in cores (100m is 0.1 core). Memory quantities distinguish Mi/Gi from decimal units.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Namespace guardrails",
+          "body": "ResourceQuota restricts aggregate resource usage in a namespace. LimitRange can set defaults and constraints for individual objects. Requests and limits affect QoS classification and eviction behavior under pressure.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Investigate resource issues",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl describe pod <pod>\nkubectl top pods\nkubectl top nodes\nMetrics Server or an equivalent metrics API is needed for top. Inspect OOMKilled and Pending events.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Set a 128Mi memory request",
+          "starter": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: resource-demo\nspec:\n  containers:\n  - name: web\n    image: nginx:1.27\n    resources:\n      requests:\n        cpu: 100m\n        memory: 512Mi\n      limits:\n        cpu: 500m\n        memory: 256Mi\n",
+          "solution": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: resource-demo\nspec:\n  containers:\n  - name: web\n    image: nginx:1.27\n    resources:\n      requests:\n        cpu: 100m\n        memory: 128Mi\n      limits:\n        cpu: 500m\n        memory: 256Mi\n",
+          "hints": [
+            "The request must not exceed the configured memory limit."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which value is used for scheduling fit?",
+          "options": [
+            "CPU logs",
+            "Resource request",
+            "Container age"
+          ],
+          "answer": 1,
+          "feedback": "Requests represent resources used in scheduling."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What can happen when a container exceeds its memory limit?",
+          "options": [
+            "OOM kill",
+            "Automatic disk creation",
+            "Node rename"
+          ],
+          "answer": 0,
+          "feedback": "Memory enforcement can terminate the process."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What restricts aggregate namespace resources?",
+          "options": [
+            "Ingress",
+            "DaemonSet",
+            "ResourceQuota"
+          ],
+          "answer": 2,
+          "feedback": "A quota constrains total usage in a namespace."
+        }
+      ]
+    },
+    {
+      "id": "scheduling",
+      "title": "Scheduling, affinity & disruptions",
+      "summary": "Place workloads safely with taints, tolerations, affinity and disruption budgets.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Placement rules",
+          "body": "nodeSelector matches node labels. Node affinity supports richer required or preferred rules. Taints repel Pods unless tolerated; tolerations permit placement but do not guarantee a node. Pod affinity and anti-affinity influence co-location.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Availability and maintenance",
+          "body": "Topology spread constraints distribute Pods across failure domains. PodDisruptionBudgets limit certain voluntary disruptions, such as evictions during a drain; they do not prevent all failures. A budget with no allowed disruptions can block a drain.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Investigate Pending Pods",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get nodes --show-labels\nkubectl describe pod <pending-pod>\nkubectl get pdb -A\nCompare node labels, taints, resource requests and scheduling events.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Allow a dedicated-node taint",
+          "starter": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: placement-demo\nspec:\n  tolerations:\n  - key: dedicated\n    operator: Equal\n    value: other\n    effect: NoSchedule\n  containers:\n  - name: web\n    image: nginx:1.27\n",
+          "solution": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: placement-demo\nspec:\n  tolerations:\n  - key: dedicated\n    operator: Equal\n    value: training\n    effect: NoSchedule\n  containers:\n  - name: web\n    image: nginx:1.27\n",
+          "hints": [
+            "The target taint is dedicated=training:NoSchedule."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What does a toleration do?",
+          "options": [
+            "Guarantees placement",
+            "Allows placement despite matching taint",
+            "Creates a node"
+          ],
+          "answer": 1,
+          "feedback": "A toleration permits but does not force placement."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What helps distribute replicas across zones?",
+          "options": [
+            "Topology spread constraints",
+            "Secret",
+            "CronJob"
+          ],
+          "answer": 0,
+          "feedback": "Topology constraints can balance Pods across topology domains."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What does a PDB primarily govern?",
+          "options": [
+            "Every crash",
+            "CPU limits",
+            "Certain voluntary evictions"
+          ],
+          "answer": 2,
+          "feedback": "PDBs constrain voluntary disruptions rather than all outages."
+        }
+      ]
+    },
+    {
+      "id": "dns-network",
+      "title": "Cluster networking & DNS",
+      "summary": "Trace Pod-to-Pod and Service traffic, DNS and EndpointSlices.",
+      "xp": 125,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Networking model",
+          "body": "Pods generally have their own IPs; the CNI implementation provides connectivity. Services offer stable discovery and forwarding to endpoints. EndpointSlices describe endpoints. CoreDNS or another cluster DNS service resolves Service names.",
+          "diagram": true,
+          "diagramText": "Client Pod → DNS → Service → EndpointSlice → Pod"
+        },
+        {
+          "type": "explain",
+          "title": "Diagnose the layers",
+          "body": "A failed request may be DNS, Service selector, targetPort, NetworkPolicy, application listening or CNI. Test DNS resolution first, then Service IP/port and Pod endpoint from a debug Pod in the same namespace. The cluster DNS suffix is configurable.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Trace a test Service",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get svc,endpointslices\nkubectl run dns-test --image=busybox:1.36 --restart=Never -it --rm -- nslookup kubernetes.default.svc.cluster.local\nUse the actual configured DNS suffix if different. Inspect endpoints before debugging Ingress.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which object records Service endpoints?",
+          "options": [
+            "EndpointSlice",
+            "Secret",
+            "ResourceQuota"
+          ],
+          "answer": 0,
+          "feedback": "EndpointSlices describe backing endpoints."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What usually provides in-cluster DNS?",
+          "options": [
+            "etcd directly",
+            "CoreDNS",
+            "kube-scheduler"
+          ],
+          "answer": 1,
+          "feedback": "CoreDNS is commonly used for service discovery."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What should you inspect for an empty Service endpoint list?",
+          "options": [
+            "Image registry billing",
+            "Cron expression",
+            "Service selector and Pod labels/readiness"
+          ],
+          "answer": 2,
+          "feedback": "Selectors and readiness determine usable endpoints."
+        }
+      ]
+    },
+    {
+      "id": "network-policy",
+      "title": "NetworkPolicy & ingress/egress",
+      "summary": "Segment workload traffic using allow-list policies.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "NetworkPolicy basics",
+          "body": "Policies select Pods in a namespace and define allowed ingress and/or egress. A Pod becomes isolated in a direction when selected by a policy for that direction; policies are additive. Both source egress and destination ingress must allow a connection when isolated.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Enforcement matters",
+          "body": "The installed network plugin must support NetworkPolicy. A policy is not a general L7 firewall and does not automatically encrypt traffic. Default deny egress can break DNS; explicitly allow necessary DNS and application destinations.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Validate isolation",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nOn a disposable cluster with policy enforcement, apply a default-deny ingress policy to a test namespace, then a targeted allow policy. Test connection from matching and nonmatching Pods; confirm intended traffic remains available.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Deny ingress for all Pods in a namespace",
+          "starter": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {}\n  policyTypes:\n  - Egress\n",
+          "solution": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {}\n  policyTypes:\n  - Ingress\n",
+          "hints": [
+            "Choose Ingress as the policy type."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is required for policies to work?",
+          "options": [
+            "A CNI implementation that enforces them",
+            "A PVC",
+            "An external load balancer"
+          ],
+          "answer": 0,
+          "feedback": "Without an enforcing plugin policies may have no effect."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "How do matching allow policies combine?",
+          "options": [
+            "Only newest wins",
+            "Additively",
+            "All traffic always denied"
+          ],
+          "answer": 1,
+          "feedback": "Allowed connections are combined across policies."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What can default-deny egress unexpectedly break?",
+          "options": [
+            "etcd snapshot storage",
+            "Pod labels",
+            "DNS resolution"
+          ],
+          "answer": 2,
+          "feedback": "DNS requires allowed egress to a resolver."
+        }
+      ]
+    },
+    {
+      "id": "rbac",
+      "title": "RBAC & service accounts",
+      "summary": "Apply least privilege with Roles, ClusterRoles and bindings.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Authentication vs authorization",
+          "body": "Authentication establishes an identity. Authorization decides what it can do. RBAC grants permissions through Roles or ClusterRoles and RoleBindings or ClusterRoleBindings. ServiceAccounts identify workloads; use narrowly scoped permissions.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Scope and verbs",
+          "body": "A Role is namespaced; a ClusterRole can define cluster-scoped or reusable namespaced permissions. A RoleBinding grants permissions in its namespace even when referencing a ClusterRole. Avoid wildcard verbs/resources and cluster-admin for applications.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Inspect permissions",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl auth can-i get pods -n training\nkubectl auth can-i delete deployments -n training\nOn a test cluster, create a ServiceAccount and RoleBinding, then use impersonation only if you are authorized to do so.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Give read-only access to Pods",
+          "starter": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: pod-reader\n  namespace: training\nrules:\n- apiGroups: ['']\n  resources: ['pods']\n  verbs: ['*']\n",
+          "solution": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: pod-reader\n  namespace: training\nrules:\n- apiGroups: ['']\n  resources: ['pods']\n  verbs: ['get', 'list', 'watch']\n",
+          "hints": [
+            "Grant only get, list and watch."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which object grants permissions in a namespace?",
+          "options": [
+            "RoleBinding",
+            "PodDisruptionBudget",
+            "Ingress"
+          ],
+          "answer": 0,
+          "feedback": "A RoleBinding grants access within its namespace."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What represents workload identity?",
+          "options": [
+            "Node label",
+            "ServiceAccount",
+            "StorageClass"
+          ],
+          "answer": 1,
+          "feedback": "ServiceAccounts identify workload API requests."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which permission design is safest?",
+          "options": [
+            "Every verb and resource",
+            "Always cluster-admin",
+            "Only required verbs and resources"
+          ],
+          "answer": 2,
+          "feedback": "Apply least privilege."
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "title": "Workload security & secrets",
+      "summary": "Harden containers, enforce Pod security and protect sensitive configuration.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Secure workloads",
+          "body": "Run as non-root when supported, disallow privilege escalation, drop unnecessary Linux capabilities, set RuntimeDefault seccomp and avoid privileged containers and host namespaces. Restrict service account token mounting when not required. Pod Security Admission can enforce namespace-level standards.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Protect Secrets and supply chain",
+          "body": "Base64 in a Secret is encoding, not encryption. Use least privilege, encryption at rest, secret rotation and trusted image sources. Scan images, pin digests where appropriate, and avoid leaking values in manifests, logs or Git.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Review a workload",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get namespace --show-labels\nkubectl get pod <pod> -o yaml\nReview securityContext without printing real Secret values. Test restricted admission in a disposable namespace before rollout.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Prevent privilege escalation",
+          "starter": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: secure-demo\nspec:\n  automountServiceAccountToken: false\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault\n  containers:\n  - name: task\n    image: busybox:1.36\n    command: ['sleep', '3600']\n    securityContext:\n      runAsUser: 1000\n      allowPrivilegeEscalation: true\n      capabilities:\n        drop: ['ALL']\n",
+          "solution": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: secure-demo\nspec:\n  automountServiceAccountToken: false\n  securityContext:\n    runAsNonRoot: true\n    seccompProfile:\n      type: RuntimeDefault\n  containers:\n  - name: task\n    image: busybox:1.36\n    command: ['sleep', '3600']\n    securityContext:\n      runAsUser: 1000\n      allowPrivilegeEscalation: false\n      capabilities:\n        drop: ['ALL']\n",
+          "hints": [
+            "Disable privilege escalation."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Does base64 encrypt Secrets?",
+          "options": [
+            "Yes",
+            "No",
+            "Only in Deployments"
+          ],
+          "answer": 1,
+          "feedback": "Base64 is reversible encoding."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What limits privilege elevation?",
+          "options": [
+            "allowPrivilegeEscalation: false",
+            "hostPID: true",
+            "privileged: true"
+          ],
+          "answer": 0,
+          "feedback": "Disable privilege escalation in securityContext."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is a safer image practice?",
+          "options": [
+            "Always use latest without checking",
+            "Store passwords in image layers",
+            "Use trusted sources and verify content"
+          ],
+          "answer": 2,
+          "feedback": "Image integrity and scanning reduce supply-chain risk."
+        }
+      ]
+    },
+    {
+      "id": "autoscaling",
+      "title": "Horizontal autoscaling",
+      "summary": "Understand HPA metrics, capacity limits and scaling behavior.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Horizontal Pod Autoscaler",
+          "body": "HPA adjusts replica count of a scalable workload using observed metrics. CPU utilization targets are expressed relative to requested CPU. Metrics Server commonly provides resource metrics; custom metrics need an adapter. HPA does not add nodes itself.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Scaling tradeoffs",
+          "body": "Set min/max replicas, appropriate resource requests and stabilization behavior. Cluster/node autoscaling is separate and depends on infrastructure integration. Vertical autoscaling adjusts requests or recommends them; coordinate it with HPA metrics to avoid conflicting control loops.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Inspect HPA",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nOn a test cluster with Metrics Server, create a CPU-requested Deployment, then: kubectl autoscale deployment web --cpu-percent=60 --min=2 --max=6\nkubectl get hpa\nkubectl describe hpa web\nGenerate controlled test load and observe replica changes; remove the test HPA afterward.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Cap HPA at six replicas",
+          "starter": "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: web\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: web\n  minReplicas: 2\n  maxReplicas: 1\n  metrics:\n  - type: Resource\n    resource:\n      name: cpu\n      target:\n        type: Utilization\n        averageUtilization: 60\n",
+          "solution": "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: web\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: web\n  minReplicas: 2\n  maxReplicas: 6\n  metrics:\n  - type: Resource\n    resource:\n      name: cpu\n      target:\n        type: Utilization\n        averageUtilization: 60\n",
+          "hints": [
+            "Maximum must be at least minimum; use six."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What does HPA change?",
+          "options": [
+            "Replica count",
+            "Node disk directly",
+            "RBAC roles"
+          ],
+          "answer": 0,
+          "feedback": "HPA updates the scalable workload replica count."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "CPU utilization is measured relative to what?",
+          "options": [
+            "Node uptime",
+            "CPU requests",
+            "Pod IP"
+          ],
+          "answer": 1,
+          "feedback": "CPU utilization uses CPU requests as denominator."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Who adds nodes when capacity is insufficient?",
+          "options": [
+            "HPA alone",
+            "CoreDNS",
+            "A separate node/cluster autoscaling mechanism"
+          ],
+          "answer": 2,
+          "feedback": "Workload and infrastructure scaling are separate."
+        }
+      ]
+    },
+    {
+      "id": "storage-advanced",
+      "title": "StorageClasses, CSI & backups",
+      "summary": "Understand provisioning, access modes and data durability.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Storage lifecycle",
+          "body": "A PersistentVolume is storage; a PVC requests storage. StorageClass identifies a provisioning policy, often backed by a CSI driver. Dynamic provisioning creates volumes for claims. WaitForFirstConsumer can delay binding until Pod placement is known.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Durability and access",
+          "body": "Access modes describe supported mounting patterns; ReadWriteOnce means read-write by one node, not necessarily one Pod. Reclaim policy controls handling of released volumes. Snapshots and backup support depend on drivers; test restoration and application consistency.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Inspect storage",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get storageclass\nkubectl get pv,pvc -A\nkubectl describe pvc <claim>\nInspect provisioner, binding mode, capacity and events. Do not delete production claims or volumes.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Request a 2Gi claim",
+          "starter": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: training-data\nspec:\n  accessModes: ['ReadWriteOnce']\n  resources:\n    requests:\n      storage: 0Gi\n",
+          "solution": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: training-data\nspec:\n  accessModes: ['ReadWriteOnce']\n  resources:\n    requests:\n      storage: 2Gi\n",
+          "hints": [
+            "Use the requested quantity of 2Gi."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What commonly enables dynamic volume provisioning?",
+          "options": [
+            "StorageClass and CSI provisioner",
+            "ServiceAccount only",
+            "Ingress"
+          ],
+          "answer": 0,
+          "feedback": "StorageClass specifies provisioning policy."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "ReadWriteOnce generally permits writes from how many nodes?",
+          "options": [
+            "Every node",
+            "One node",
+            "Exactly one container"
+          ],
+          "answer": 1,
+          "feedback": "RWO concerns node mounting; several Pods on the same node may use it."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What validates a backup?",
+          "options": [
+            "The file exists only",
+            "A higher replica count",
+            "A tested restore"
+          ],
+          "answer": 2,
+          "feedback": "Restoration proves recoverability."
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "title": "Observability & troubleshooting",
+      "summary": "Diagnose failed Pods, services, nodes and resource bottlenecks systematically.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Follow evidence",
+          "body": "Start with scope and recent changes. Inspect kubectl get, describe, events and logs. CrashLoopBackOff means repeated container failure and restart backoff; ImagePullBackOff points to image retrieval issues; Pending can indicate scheduling or volume binding problems.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Metrics, logs and traces",
+          "body": "Metrics describe trends and resource use; logs capture events and messages; traces show request paths across services. Alert on user impact and meaningful symptoms. Compare workload and node conditions before taking corrective action.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Troubleshooting drill",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nUse a disposable test deployment with an invalid image tag. Inspect: kubectl get pods; kubectl describe pod <pod>; kubectl get events --sort-by=.metadata.creationTimestamp\nFix the image using kubectl set image deployment/<name> <container>=nginx:1.27; check rollout status. For restart loops use kubectl logs <pod> --previous.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which command retrieves logs from a previously terminated container?",
+          "options": [
+            "kubectl logs <pod> --previous",
+            "kubectl get nodes",
+            "kubectl describe svc"
+          ],
+          "answer": 0,
+          "feedback": "Previous logs are often useful for crash loops."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which status indicates image retrieval trouble?",
+          "options": [
+            "Running",
+            "ImagePullBackOff",
+            "Succeeded"
+          ],
+          "answer": 1,
+          "feedback": "Inspect image name, registry access and image-pull credentials."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is a sensible first response to Pending?",
+          "options": [
+            "Delete all nodes",
+            "Restart etcd blindly",
+            "Inspect scheduling and binding events"
+          ],
+          "answer": 2,
+          "feedback": "Events show why the scheduler or volume binding has not completed."
+        }
+      ]
+    },
+    {
+      "id": "helm-kustomize",
+      "title": "Helm & Kustomize",
+      "summary": "Package applications and manage environment-specific manifests.",
+      "xp": 150,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Helm charts",
+          "body": "A chart packages templates, defaults and metadata; a release is an installed instance. Values customize templates. Render with helm template and inspect changes before upgrade. Protect sensitive values and review chart provenance and hooks.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Kustomize overlays",
+          "body": "Kustomize composes YAML using bases and overlays, patches, labels and generators without Helm-style templates. kubectl apply -k applies a kustomization. Keep environment differences narrow and review rendered manifests.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Render without modifying a cluster",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nUse a trusted chart: helm template training <local-chart> -f values.yaml\nFor Kustomize: kubectl kustomize ./overlays/dev\nReview resulting RBAC, images, resource requests and namespaces before applying to a test cluster.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is a Helm release?",
+          "options": [
+            "An installed chart instance",
+            "A node taint",
+            "A container runtime"
+          ],
+          "answer": 0,
+          "feedback": "Charts can be installed as releases."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What command applies a Kustomize directory?",
+          "options": [
+            "kubectl logs",
+            "kubectl apply -k ./overlays/dev",
+            "helm uninstall"
+          ],
+          "answer": 1,
+          "feedback": "kubectl supports Kustomize."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What should happen before deployment?",
+          "options": [
+            "Ignore rendered permissions",
+            "Always deploy straight to production",
+            "Render and review manifests"
+          ],
+          "answer": 2,
+          "feedback": "Review generated objects and configuration before applying."
+        }
+      ]
+    },
+    {
+      "id": "cluster-admin",
+      "title": "Cluster setup, maintenance & recovery",
+      "summary": "Learn kubeadm concepts, upgrades, node maintenance, certificates and etcd recovery.",
+      "xp": 175,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Cluster bootstrap",
+          "body": "kubeadm init bootstraps a control plane; kubeadm join adds nodes. A compatible runtime and networking plugin are required. Production designs account for control plane availability, etcd quorum, secure API access and reliable backups.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Safe maintenance",
+          "body": "Check supported version skew and upgrade instructions for your cluster version. Cordon prevents new scheduling; drain evicts suitable workloads subject to budgets; uncordon restores scheduling. Inspect health and backups before upgrades, and use provider-specific workflows for managed clusters.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Recovery planning",
+          "body": "etcd snapshots protect cluster API state, not application volumes. Use the documented snapshot/restore procedure for your etcd version and topology; protect snapshots because they may contain secrets. Certificate rotation, node failure, backup restoration and quorum recovery should be rehearsed on disposable infrastructure.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Administration practice",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nOn a disposable cluster: kubectl get nodes; kubectl get pods -A; kubectl get pdb -A. Practice cordon, drain and uncordon on a test worker only after verifying spare capacity and disruption budgets. Follow the official kubeadm upgrade and etcd disaster recovery documentation for your versions.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What does cordon do?",
+          "options": [
+            "Marks a node unschedulable",
+            "Immediately deletes all Pods",
+            "Restores a snapshot"
+          ],
+          "answer": 0,
+          "feedback": "Cordon prevents normal new scheduling."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What should precede a control plane upgrade?",
+          "options": [
+            "Ignore version compatibility",
+            "Verify health, backups and version-specific steps",
+            "Delete all certificates"
+          ],
+          "answer": 1,
+          "feedback": "Plan upgrades using supported versions and recovery options."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Does an etcd snapshot back up every application volume?",
+          "options": [
+            "Yes always",
+            "Only with HPA",
+            "No, application data requires separate backups"
+          ],
+          "answer": 2,
+          "feedback": "etcd snapshots cover cluster API state."
+        }
+      ]
+    },
+    {
+      "id": "operators-gitops",
+      "title": "CRDs, operators & GitOps",
+      "summary": "Understand custom APIs and declarative delivery workflows.",
+      "xp": 175,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Extend the API",
+          "body": "A CustomResourceDefinition adds a resource type to the Kubernetes API. A controller watches resources and reconciles observed state. Operators encode domain-specific operational behavior. A CRD alone stores resource definitions but does not create an operator.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "GitOps reconciliation",
+          "body": "GitOps tools observe desired manifests in Git and reconcile clusters. Use code review, versioned manifests, environment boundaries and secret management. Be careful with pruning and automatic synchronization; ensure rollback is tested. A Git commit is not proof the application is healthy.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Inspect extensibility",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\nkubectl get crd\nkubectl api-resources\nInspect a CRD in a test cluster and identify its served versions and scope. For GitOps practice, render and validate a change in a sandbox repository and review what the reconciler would apply; do not connect production.",
+          "diagram": false
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What defines a new API resource type?",
+          "options": [
+            "CRD",
+            "NodePort",
+            "PVC"
+          ],
+          "answer": 0,
+          "feedback": "A CRD extends the Kubernetes API."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What implements ongoing reconciliation?",
+          "options": [
+            "YAML file alone",
+            "Controller/operator",
+            "Image tag"
+          ],
+          "answer": 1,
+          "feedback": "Controllers compare actual state with desired state."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is GitOps desired state generally stored in?",
+          "options": [
+            "Only container memory",
+            "A Pod log",
+            "A version-controlled repository"
+          ],
+          "answer": 2,
+          "feedback": "GitOps uses versioned declarative desired state."
+        }
+      ]
+    },
+    {
+      "id": "capstone",
+      "title": "Production-style capstone",
+      "summary": "Combine workloads, networking, resources, access control and incident response.",
+      "xp": 200,
+      "steps": [
+        {
+          "type": "explain",
+          "title": "Design the application",
+          "body": "Plan a namespace, a stateless web Deployment with multiple replicas, readiness probes, requests/limits, a ClusterIP Service, appropriate ingress or Gateway integration, and a narrowly scoped service account. Choose storage only for components that require persistence.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Deliver and verify",
+          "body": "Use a disposable cluster and a dedicated training namespace. Render manifests, use server-side dry-run, apply, check rollout status, endpoints, DNS and metrics. Confirm access is limited. If using HPA, verify metrics. Simulate a failed update, diagnose and roll back.",
+          "diagram": false
+        },
+        {
+          "type": "explain",
+          "title": "Your end-to-end checklist",
+          "body": "Real-cluster practice (optional; requires a disposable Kubernetes cluster, not the built-in simulator).\n1. Create a test namespace and deploy a small web app with two replicas.\n2. Expose it internally, verify selectors and readiness.\n3. Set requests and limits, configure scoped access and applicable network policy.\n4. Introduce a bad image tag, use events and logs to diagnose, then roll back.\n5. Confirm healthy replicas and Service endpoints. Save your manifests and observations. Clean up only the dedicated training namespace when finished.",
+          "diagram": false
+        },
+        {
+          "type": "fix-yaml",
+          "title": "Repair the capstone Deployment",
+          "starter": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 0\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.27\n        ports:\n        - containerPort: 80\n        readinessProbe:\n          httpGet:\n            path: /\n            port: 80\n        resources:\n          requests:\n            cpu: 100m\n            memory: 128Mi\n          limits:\n            memory: 256Mi\n",
+          "solution": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: web\n        image: nginx:1.27\n        ports:\n        - containerPort: 80\n        readinessProbe:\n          httpGet:\n            path: /\n            port: 80\n        resources:\n          requests:\n            cpu: 100m\n            memory: 128Mi\n          limits:\n            memory: 256Mi\n",
+          "hints": [
+            "Two replicas are required for this exercise."
+          ]
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "Which checks prove a rollout is serving traffic?",
+          "options": [
+            "Only a successful apply",
+            "Rollout status, ready Pods and Service endpoints",
+            "Only image tag"
+          ],
+          "answer": 1,
+          "feedback": "API acceptance is not application health."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What is a safe response to a bad revision?",
+          "options": [
+            "Inspect and roll back a known good revision",
+            "Delete every cluster namespace",
+            "Disable all probes"
+          ],
+          "answer": 0,
+          "feedback": "Use evidence and controlled rollback."
+        },
+        {
+          "type": "quiz-mcq",
+          "title": "What remains necessary after completing this course?",
+          "options": [
+            "Nothing, production expertise is guaranteed",
+            "Only reading definitions",
+            "Real-cluster practice and tested operations"
+          ],
+          "answer": 2,
+          "feedback": "Advanced operational skills require practical experience."
+        }
+      ]
+    }
+  ]
+}

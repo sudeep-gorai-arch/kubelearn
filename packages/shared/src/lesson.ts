@@ -8,6 +8,7 @@ import config from './lessons/config.json';
 import volumes from './lessons/volumes.json';
 import namespaces from './lessons/namespaces.json';
 import ingress from './lessons/ingress.json';
+import expanded from './lessons/expanded.json';
 const base=z.object({title:z.string().min(1)});
 export const stepSchema=z.discriminatedUnion('type',[
  base.extend({type:z.literal('explain'),body:z.string(),diagram:z.boolean(),diagramText:z.string().optional()}),
@@ -20,6 +21,7 @@ export const stepSchema=z.discriminatedUnion('type',[
 export const lessonSchema=z.object({id:z.string(),title:z.string(),summary:z.string(),xp:z.number().int().positive(),steps:z.array(stepSchema)}).superRefine((lesson,ctx)=>{lesson.steps.forEach((s,i)=>{if(s.type==='quiz-mcq'&&s.answer>=s.options.length)ctx.addIssue({code:'custom',path:['steps',i,'answer'],message:'Answer outside options'});if(s.type==='quiz-match'&&new Set(s.pairs.map(p=>p.id)).size!==s.pairs.length)ctx.addIssue({code:'custom',path:['steps',i,'pairs'],message:'Duplicate pair ID'});});});
 export type Lesson=z.infer<typeof lessonSchema>;
 export type Step=z.infer<typeof stepSchema>;
-export const lessons=z.array(lessonSchema).parse([pods,replicasets,deployments,services,config,volumes,namespaces,ingress]);
+export const lessonGroups=[{id:'foundations',title:'Foundations',description:'Start from zero',lessonIds:expanded.foundation.map(l=>l.id)},{id:'core',title:'Core Kubernetes',description:'Build and deploy workloads',lessonIds:[pods,replicasets,deployments,services,config,volumes,namespaces,ingress].map(l=>l.id)},{id:'intermediate',title:'Intermediate',description:'Operate workloads reliably',lessonIds:expanded.advanced.slice(0,7).map(l=>l.id)},{id:'advanced',title:'Advanced & production',description:'Security, operations and capstone',lessonIds:expanded.advanced.slice(7).map(l=>l.id)}];
+export const lessons=z.array(lessonSchema).parse([...expanded.foundation,pods,replicasets,deployments,services,config,volumes,namespaces,ingress,...expanded.advanced]);
 
 export function checkManifest(source:string,solution:string){try{if(source.length>16384)return false;const a=parseDocument(source,{uniqueKeys:true}),b=parseDocument(solution);if(a.errors.length)return false;const normalize=(x:any):any=>Array.isArray(x)?x.map(normalize):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,normalize(x[k])])):x;return JSON.stringify(normalize(a.toJS({maxAliasCount:0})))===JSON.stringify(normalize(b.toJS({maxAliasCount:0})));}catch{return false}}
