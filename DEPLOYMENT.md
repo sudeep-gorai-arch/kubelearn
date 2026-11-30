@@ -22,3 +22,6 @@ Import the same GitHub repository; select Next.js, Root Directory `apps/web`, an
 - No lockfile was generated because the npm registry was unreachable in the authoring environment.
 
 No paid resources or real secrets are included. Confirm current plan limits before provisioning.
+
+## KubeLearn cloud configuration
+Use the dedicated Supabase project `kubelearn-db` only. A private schema named `kubelearn` has been provisioned; use the session pooler (port 5432) with `sslmode=require&schema=kubelearn` in Render's `DATABASE_URL`. Never place credentials in Vercel or GitHub. Prisma migrations and seed execute during the Render startup; do not apply the initial migration manually beforehand. Set Render `CORS_ORIGINS` to `https://kubelearn-web.vercel.app`. Once the Render service is provisioned, set Vercel `NEXT_PUBLIC_API_URL` to its verified HTTPS origin. HTTP requests use the website's same-origin `/api/kubelearn/` rewrite, keeping cookies first-party; WebSocket connections use the Render URL directly. Verify Set-Cookie forwarding, login, refresh, logout, CSRF rejection and WebSocket connectivity before public release.
