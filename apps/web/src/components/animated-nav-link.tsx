@@ -39,8 +39,9 @@ export function AnimatedNavLink({href,className,children,arrow='↗',onNavigate}
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   onNavigate?.();
   const source=e.currentTarget,icon=source.querySelector<HTMLElement>('.nav-launch-arrow');
-  const section='/'+href.split('/')[1];const target=Array.from(document.querySelectorAll<HTMLElement>('[data-nav-target]')).find(el=>el.dataset.navTarget===section);
-  if(!icon||!target||window.matchMedia('(prefers-reduced-motion: reduce)').matches||e.detail===0)return;
+  const section='/'+href.split('/')[1];const candidate=Array.from(document.querySelectorAll<HTMLElement>('[data-nav-target]')).find(el=>el.dataset.navTarget===section);
+  if(!icon||!candidate||window.matchMedia('(prefers-reduced-motion: reduce)').matches||e.detail===0)return;
+  const target:HTMLElement=candidate;
   const a=icon.getBoundingClientRect(),b=target.getBoundingClientRect(),nav=target.closest('nav')?.getBoundingClientRect();
   if(!nav||b.left<nav.left||b.right>nav.right||b.bottom<0||b.top>window.innerHeight||a.width===0)return;
   e.preventDefault();cancelFlight?.();
@@ -51,14 +52,14 @@ export function AnimatedNavLink({href,className,children,arrow='↗',onNavigate}
   try{
    const start={x:a.left+a.width/2,y:a.top+a.height/2},end={x:b.left+b.width/2,y:b.top+b.height/2};
    const visual=createFlight(start,end);overlay=visual.overlay;
-   const {route,trail,plane}=visual,length=route.getTotalLength(),duration=visual.distance>450?1250:1050,windup=160;
+   const {route,trail,plane}=visual,length=route.getTotalLength(),duration=visual.distance>450?420:330,windup=90;
    if(length<=0){finish();return}
    source.classList.add('nav-launching');
    window.addEventListener('resize',finish);window.addEventListener('scroll',finish,true);
    let origin:number|undefined;
    const samples=Array.from({length:121},(_,i)=>{const p=route.getPointAtLength(length*i/120);return p.x.toFixed(1)+','+p.y.toFixed(1)});
    function tick(now:number){
-    if(cancelled)return;if(origin===undefined)origin=now;
+    if(cancelled)return;try{if(origin===undefined)origin=now;
     const elapsed=now-origin;
     if(elapsed<windup){const t=elapsed/windup,angle=Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI;plane.setAttribute('transform',`translate(${start.x-9*Math.sin(t*Math.PI/2)} ${start.y+5*Math.sin(t*Math.PI/2)}) rotate(${angle}) scale(${.72+.13*t})`);frame=requestAnimationFrame(tick);return}
     const t=Math.min(1,(elapsed-windup)/duration),progress=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -70,9 +71,9 @@ export function AnimatedNavLink({href,className,children,arrow='↗',onNavigate}
     if(t<1){frame=requestAnimationFrame(tick);return}
     overlay?.remove();target.classList.add('nav-incoming');
     if(typeof target.animate!=='function'){finish();return}
-    flash=target.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:170,easing:'ease-out'});
+    flash=target.animate([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:80,easing:'ease-out'});
     void flash.finished.then(finish).catch(()=>{if(!cancelled)finish()});
-   }
+   }catch{finish()}}
    frame=requestAnimationFrame(tick);
   }catch{finish()}
  }
