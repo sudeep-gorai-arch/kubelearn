@@ -3,16 +3,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@kube/shared": "*",
-    "next": "^15.5.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "framer-motion": "^12.0.0",
     "@uiw/react-codemirror": "^4.23.0",
     "@codemirror/lang-yaml": "^6.1.2",
@@ -26,7 +26,6 @@
     "postcss": "^8.0.0",
     "autoprefixer": "^10.0.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^15.5.0",
-    "@eslint/eslintrc": "^3.0.0"
+    "eslint-config-next": "16.4.6"
   }
 }
