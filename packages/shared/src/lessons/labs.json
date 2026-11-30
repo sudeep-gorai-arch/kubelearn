@@ -1,0 +1,1130 @@
+{
+  "containers": {
+    "title": "Image → registry → runtime",
+    "flow": [
+      "Build image",
+      "Pull image",
+      "Run container"
+    ],
+    "controls": [
+      {
+        "label": "Image tag",
+        "values": [
+          "nginx:1.27",
+          "bad-image",
+          "nginx:1.26"
+        ]
+      },
+      {
+        "label": "Desired containers",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "bad-image",
+      "1"
+    ],
+    "guide": [
+      "nginx:1.27",
+      "2"
+    ],
+    "task": [
+      "nginx:1.26",
+      "3"
+    ],
+    "guideGoal": "Use a valid image and run two containers.",
+    "taskGoal": "Launch three containers using nginx:1.26. All three must run.",
+    "concept": "A registry tag selects image content; the runtime starts containers from the image."
+  },
+  "architecture": {
+    "title": "Request → scheduling → runtime",
+    "flow": [
+      "API server",
+      "Scheduler",
+      "Kubelet"
+    ],
+    "controls": [
+      {
+        "label": "API available",
+        "values": [
+          "yes",
+          "no"
+        ]
+      },
+      {
+        "label": "Worker capacity",
+        "values": [
+          "0",
+          "1",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "no",
+      "0"
+    ],
+    "guide": [
+      "yes",
+      "1"
+    ],
+    "task": [
+      "yes",
+      "3"
+    ],
+    "guideGoal": "Make the API reachable and provide one free worker slot.",
+    "taskGoal": "Accept a request and provide capacity for three Pod placements.",
+    "concept": "The scheduler chooses a node; kubelet and the runtime start assigned Pods."
+  },
+  "kubectl": {
+    "title": "Declarative apply",
+    "flow": [
+      "YAML",
+      "API server",
+      "Observed resource"
+    ],
+    "controls": [
+      {
+        "label": "Manifest kind",
+        "values": [
+          "Pod",
+          "Deployment",
+          "Unknown"
+        ]
+      },
+      {
+        "label": "Resource name",
+        "values": [
+          "web",
+          "training",
+          "INVALID"
+        ]
+      }
+    ],
+    "start": [
+      "Unknown",
+      "INVALID"
+    ],
+    "guide": [
+      "Pod",
+      "web"
+    ],
+    "task": [
+      "Deployment",
+      "training"
+    ],
+    "guideGoal": "Apply a valid Pod named web.",
+    "taskGoal": "Apply a Deployment named training using a valid manifest.",
+    "concept": "The API validates kind and names before controllers reconcile."
+  },
+  "pods": {
+    "title": "Pod lifecycle",
+    "flow": [
+      "Deployment",
+      "ReplicaSet",
+      "Pods"
+    ],
+    "controls": [
+      {
+        "label": "Container image",
+        "values": [
+          "nginx:1.27",
+          "bad-image",
+          "crash"
+        ]
+      },
+      {
+        "label": "Replicas",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "bad-image",
+      "1"
+    ],
+    "guide": [
+      "nginx:1.27",
+      "2"
+    ],
+    "task": [
+      "nginx:1.27",
+      "3"
+    ],
+    "guideGoal": "Fix the image and start two healthy Pods.",
+    "taskGoal": "Run three healthy Pods with the valid nginx image.",
+    "concept": "Managed Pods are reconciled by their workload controller."
+  },
+  "replicasets": {
+    "title": "ReplicaSet reconciliation",
+    "flow": [
+      "Desired replicas",
+      "ReplicaSet",
+      "Running Pods"
+    ],
+    "controls": [
+      {
+        "label": "Desired replicas",
+        "values": [
+          "0",
+          "2",
+          "4"
+        ]
+      },
+      {
+        "label": "Image",
+        "values": [
+          "nginx:1.27",
+          "bad-image"
+        ]
+      }
+    ],
+    "start": [
+      "0",
+      "bad-image"
+    ],
+    "guide": [
+      "2",
+      "nginx:1.27"
+    ],
+    "task": [
+      "4",
+      "nginx:1.27"
+    ],
+    "guideGoal": "Create two healthy replicas.",
+    "taskGoal": "Maintain four healthy replicas.",
+    "concept": "ReplicaSets maintain the requested number of Pods, not necessarily healthy ones."
+  },
+  "deployments": {
+    "title": "Deployment rollout",
+    "flow": [
+      "Deployment",
+      "New ReplicaSet",
+      "Ready Pods"
+    ],
+    "controls": [
+      {
+        "label": "New image",
+        "values": [
+          "nginx:1.27",
+          "nginx:1.26",
+          "bad-image"
+        ]
+      },
+      {
+        "label": "Replicas",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "bad-image",
+      "1"
+    ],
+    "guide": [
+      "nginx:1.26",
+      "2"
+    ],
+    "task": [
+      "nginx:1.27",
+      "3"
+    ],
+    "guideGoal": "Roll out two Pods on nginx:1.26.",
+    "taskGoal": "Reach three healthy Pods on nginx:1.27.",
+    "concept": "Deployments manage revisions through ReplicaSets."
+  },
+  "services": {
+    "title": "Service endpoint matching",
+    "flow": [
+      "Client",
+      "Service selector",
+      "Ready endpoints"
+    ],
+    "controls": [
+      {
+        "label": "Selector app",
+        "values": [
+          "wrong",
+          "web"
+        ]
+      },
+      {
+        "label": "Port",
+        "values": [
+          "80",
+          "8080"
+        ]
+      }
+    ],
+    "start": [
+      "wrong",
+      "8080"
+    ],
+    "guide": [
+      "web",
+      "8080"
+    ],
+    "task": [
+      "web",
+      "80"
+    ],
+    "guideGoal": "Connect the web Pods to a Service on port 8080.",
+    "taskGoal": "Expose healthy web endpoints on port 80.",
+    "concept": "Only Pods matching the Service selector are endpoints in this model."
+  },
+  "config": {
+    "title": "ConfigMap references",
+    "flow": [
+      "ConfigMap",
+      "Pod environment",
+      "Container"
+    ],
+    "controls": [
+      {
+        "label": "Referenced key",
+        "values": [
+          "missing",
+          "mode",
+          "region"
+        ]
+      },
+      {
+        "label": "Config value",
+        "values": [
+          "production",
+          "training"
+        ]
+      }
+    ],
+    "start": [
+      "missing",
+      "production"
+    ],
+    "guide": [
+      "mode",
+      "production"
+    ],
+    "task": [
+      "region",
+      "training"
+    ],
+    "guideGoal": "Reference the existing mode key with production configuration.",
+    "taskGoal": "Use the region key in the training configuration and start the Pod.",
+    "concept": "A missing required ConfigMap key can block container startup."
+  },
+  "volumes": {
+    "title": "Persistent storage binding",
+    "flow": [
+      "Volume",
+      "Claim",
+      "Pod"
+    ],
+    "controls": [
+      {
+        "label": "PV capacity (Gi)",
+        "values": [
+          "1",
+          "2",
+          "4"
+        ]
+      },
+      {
+        "label": "PVC request (Gi)",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "1",
+      "3"
+    ],
+    "guide": [
+      "2",
+      "2"
+    ],
+    "task": [
+      "4",
+      "3"
+    ],
+    "guideGoal": "Bind a 2Gi claim to a 2Gi volume.",
+    "taskGoal": "Bind a 3Gi claim using a 4Gi volume.",
+    "concept": "A claim needs a compatible available volume with sufficient capacity."
+  },
+  "namespaces": {
+    "title": "Namespace isolation",
+    "flow": [
+      "Namespace",
+      "Deployment",
+      "Pod"
+    ],
+    "controls": [
+      {
+        "label": "Target namespace",
+        "values": [
+          "default",
+          "training",
+          "missing"
+        ]
+      },
+      {
+        "label": "Replicas",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "missing",
+      "1"
+    ],
+    "guide": [
+      "training",
+      "2"
+    ],
+    "task": [
+      "default",
+      "3"
+    ],
+    "guideGoal": "Deploy two Pods in the existing training namespace.",
+    "taskGoal": "Deploy three Pods in default, not training.",
+    "concept": "A namespaced resource must target an existing namespace."
+  },
+  "ingress": {
+    "title": "HTTP routing",
+    "flow": [
+      "Host/path",
+      "Ingress",
+      "Service endpoints"
+    ],
+    "controls": [
+      {
+        "label": "Request host",
+        "values": [
+          "wrong.example",
+          "training.example"
+        ]
+      },
+      {
+        "label": "Request path",
+        "values": [
+          "/api",
+          "/web",
+          "/"
+        ]
+      }
+    ],
+    "start": [
+      "wrong.example",
+      "/"
+    ],
+    "guide": [
+      "training.example",
+      "/web"
+    ],
+    "task": [
+      "training.example",
+      "/api"
+    ],
+    "guideGoal": "Route a request for training.example/web.",
+    "taskGoal": "Route training.example/api to healthy web endpoints.",
+    "concept": "Host and path matching select an Ingress backend."
+  },
+  "labels": {
+    "title": "Label selection",
+    "flow": [
+      "Pod labels",
+      "Selector",
+      "Endpoints"
+    ],
+    "controls": [
+      {
+        "label": "Service selector",
+        "values": [
+          "api",
+          "web",
+          "other"
+        ]
+      },
+      {
+        "label": "Pod app label",
+        "values": [
+          "api",
+          "web"
+        ]
+      }
+    ],
+    "start": [
+      "other",
+      "web"
+    ],
+    "guide": [
+      "web",
+      "web"
+    ],
+    "task": [
+      "api",
+      "api"
+    ],
+    "guideGoal": "Match the Service selector to app=web.",
+    "taskGoal": "Route to the app=api workload instead.",
+    "concept": "Labels are matched exactly; annotations do not select Pods."
+  },
+  "probes": {
+    "title": "Health and traffic",
+    "flow": [
+      "Startup",
+      "Readiness",
+      "Liveness"
+    ],
+    "controls": [
+      {
+        "label": "Application health",
+        "values": [
+          "starting",
+          "healthy",
+          "failed"
+        ]
+      },
+      {
+        "label": "Startup probe",
+        "values": [
+          "enabled",
+          "disabled"
+        ]
+      }
+    ],
+    "start": [
+      "starting",
+      "disabled"
+    ],
+    "guide": [
+      "starting",
+      "enabled"
+    ],
+    "task": [
+      "healthy",
+      "enabled"
+    ],
+    "guideGoal": "Protect a starting app with a startup probe.",
+    "taskGoal": "Mark the app healthy with startup protection enabled; traffic should flow.",
+    "concept": "Readiness gates traffic; liveness can trigger a restart after startup."
+  },
+  "jobs": {
+    "title": "Batch execution",
+    "flow": [
+      "Job",
+      "Parallel workers",
+      "Completions"
+    ],
+    "controls": [
+      {
+        "label": "Completions",
+        "values": [
+          "1",
+          "3",
+          "6"
+        ]
+      },
+      {
+        "label": "Parallelism",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "6",
+      "1"
+    ],
+    "guide": [
+      "3",
+      "2"
+    ],
+    "task": [
+      "6",
+      "3"
+    ],
+    "guideGoal": "Complete three tasks with up to two concurrent workers.",
+    "taskGoal": "Finish six successful tasks in two batches of three.",
+    "concept": "Parallelism limits concurrent work; completions defines total success."
+  },
+  "stateful-daemon": {
+    "title": "Stable identities and placement",
+    "flow": [
+      "Controller",
+      "Worker nodes",
+      "Pods"
+    ],
+    "controls": [
+      {
+        "label": "Controller",
+        "values": [
+          "Deployment",
+          "StatefulSet",
+          "DaemonSet"
+        ]
+      },
+      {
+        "label": "Eligible nodes / replicas",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      }
+    ],
+    "start": [
+      "Deployment",
+      "2"
+    ],
+    "guide": [
+      "StatefulSet",
+      "3"
+    ],
+    "task": [
+      "DaemonSet",
+      "4"
+    ],
+    "guideGoal": "Create three stable ordinal identities.",
+    "taskGoal": "Place a daemon Pod on each of four eligible nodes.",
+    "concept": "StatefulSet identity and DaemonSet node coverage solve different problems."
+  },
+  "resources": {
+    "title": "Resource requests and limits",
+    "flow": [
+      "Pod request",
+      "Scheduler",
+      "Memory usage"
+    ],
+    "controls": [
+      {
+        "label": "Memory request (Mi)",
+        "values": [
+          "128",
+          "256",
+          "512"
+        ]
+      },
+      {
+        "label": "Memory limit (Mi)",
+        "values": [
+          "128",
+          "512",
+          "768"
+        ]
+      }
+    ],
+    "start": [
+      "512",
+      "128"
+    ],
+    "guide": [
+      "128",
+      "512"
+    ],
+    "task": [
+      "256",
+      "768"
+    ],
+    "guideGoal": "Set a 128Mi request and 512Mi limit.",
+    "taskGoal": "Set a 256Mi request and 768Mi limit with room on the node.",
+    "concept": "Requests determine fit; exceeding a memory limit can cause OOM termination."
+  },
+  "scheduling": {
+    "title": "Taints and placement",
+    "flow": [
+      "Node labels",
+      "Taint filter",
+      "Scheduling decision"
+    ],
+    "controls": [
+      {
+        "label": "Node selector",
+        "values": [
+          "general",
+          "dedicated",
+          "unknown"
+        ]
+      },
+      {
+        "label": "Toleration",
+        "values": [
+          "none",
+          "dedicated"
+        ]
+      }
+    ],
+    "start": [
+      "dedicated",
+      "none"
+    ],
+    "guide": [
+      "dedicated",
+      "dedicated"
+    ],
+    "task": [
+      "general",
+      "none"
+    ],
+    "guideGoal": "Schedule on a dedicated tainted node with a matching toleration.",
+    "taskGoal": "Place the workload on a general node without tolerating dedicated nodes.",
+    "concept": "A toleration permits placement; a selector restricts eligible nodes."
+  },
+  "dns-network": {
+    "title": "Service discovery",
+    "flow": [
+      "DNS lookup",
+      "Service",
+      "Endpoint"
+    ],
+    "controls": [
+      {
+        "label": "Service DNS name",
+        "values": [
+          "web.default",
+          "wrong.default",
+          "web.training"
+        ]
+      },
+      {
+        "label": "Ready endpoints",
+        "values": [
+          "0",
+          "1",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "wrong.default",
+      "0"
+    ],
+    "guide": [
+      "web.default",
+      "1"
+    ],
+    "task": [
+      "web.training",
+      "3"
+    ],
+    "guideGoal": "Resolve web.default and connect to one ready endpoint.",
+    "taskGoal": "Resolve web.training and connect to three healthy endpoints.",
+    "concept": "DNS resolution and endpoint availability are separate checks."
+  },
+  "network-policy": {
+    "title": "Ingress and egress decisions",
+    "flow": [
+      "Source egress",
+      "Destination ingress",
+      "Connection"
+    ],
+    "controls": [
+      {
+        "label": "Egress rule",
+        "values": [
+          "deny",
+          "allow-api",
+          "allow-all"
+        ]
+      },
+      {
+        "label": "Ingress rule",
+        "values": [
+          "deny",
+          "allow-api",
+          "allow-all"
+        ]
+      }
+    ],
+    "start": [
+      "deny",
+      "deny"
+    ],
+    "guide": [
+      "allow-api",
+      "allow-api"
+    ],
+    "task": [
+      "allow-api",
+      "deny"
+    ],
+    "guideGoal": "Allow only the API connection in both directions.",
+    "taskGoal": "Block the connection at destination ingress while preserving source API egress.",
+    "concept": "Both isolated directions must allow a connection."
+  },
+  "rbac": {
+    "title": "Authorization evaluation",
+    "flow": [
+      "Service account",
+      "Role binding",
+      "API authorization"
+    ],
+    "controls": [
+      {
+        "label": "Role verbs",
+        "values": [
+          "get",
+          "get,list",
+          "get,list,delete"
+        ]
+      },
+      {
+        "label": "Binding namespace",
+        "values": [
+          "default",
+          "training"
+        ]
+      }
+    ],
+    "start": [
+      "get,list,delete",
+      "default"
+    ],
+    "guide": [
+      "get",
+      "training"
+    ],
+    "task": [
+      "get,list",
+      "training"
+    ],
+    "guideGoal": "Grant only get in training.",
+    "taskGoal": "Grant get/list in training but never delete.",
+    "concept": "RBAC permissions are additive; a RoleBinding grants access in its namespace."
+  },
+  "security": {
+    "title": "Container security posture",
+    "flow": [
+      "Security context",
+      "Admission check",
+      "Workload"
+    ],
+    "controls": [
+      {
+        "label": "User",
+        "values": [
+          "root",
+          "non-root"
+        ]
+      },
+      {
+        "label": "Privilege escalation",
+        "values": [
+          "allowed",
+          "denied"
+        ]
+      }
+    ],
+    "start": [
+      "root",
+      "allowed"
+    ],
+    "guide": [
+      "non-root",
+      "allowed"
+    ],
+    "task": [
+      "non-root",
+      "denied"
+    ],
+    "guideGoal": "Remove root execution first; observe remaining escalation risk.",
+    "taskGoal": "Run non-root and disallow privilege escalation.",
+    "concept": "This simplified policy checks two fields, not the entire Restricted standard."
+  },
+  "autoscaling": {
+    "title": "HPA control loop",
+    "flow": [
+      "Observed CPU",
+      "Replica calculation",
+      "Bounded replicas"
+    ],
+    "controls": [
+      {
+        "label": "Average CPU (%)",
+        "values": [
+          "30",
+          "60",
+          "120",
+          "180"
+        ]
+      },
+      {
+        "label": "Max replicas",
+        "values": [
+          "4",
+          "6",
+          "8"
+        ]
+      }
+    ],
+    "start": [
+      "180",
+      "4"
+    ],
+    "guide": [
+      "120",
+      "6"
+    ],
+    "task": [
+      "180",
+      "8"
+    ],
+    "guideGoal": "At 120% CPU, scale a 2-replica workload toward 60% with max 6.",
+    "taskGoal": "At 180% CPU and max 8, compute six desired replicas.",
+    "concept": "Simplified HPA formula: ceil(current replicas × observed / target), clamped to min/max."
+  },
+  "storage-advanced": {
+    "title": "Dynamic provisioning",
+    "flow": [
+      "PVC",
+      "StorageClass / CSI",
+      "Volume binding"
+    ],
+    "controls": [
+      {
+        "label": "Binding mode",
+        "values": [
+          "Immediate",
+          "WaitForFirstConsumer"
+        ]
+      },
+      {
+        "label": "Consumer scheduled",
+        "values": [
+          "no",
+          "yes"
+        ]
+      }
+    ],
+    "start": [
+      "WaitForFirstConsumer",
+      "no"
+    ],
+    "guide": [
+      "Immediate",
+      "no"
+    ],
+    "task": [
+      "WaitForFirstConsumer",
+      "yes"
+    ],
+    "guideGoal": "Provision immediately before a consumer is scheduled.",
+    "taskGoal": "Use delayed binding and schedule a consumer to trigger provisioning.",
+    "concept": "WaitForFirstConsumer delays volume binding until a Pod is scheduled in this model."
+  },
+  "troubleshooting": {
+    "title": "Evidence-based recovery",
+    "flow": [
+      "Symptom",
+      "Diagnostic command",
+      "Repair"
+    ],
+    "controls": [
+      {
+        "label": "Fault",
+        "values": [
+          "bad-image",
+          "crash"
+        ]
+      },
+      {
+        "label": "Repair action",
+        "values": [
+          "inspect",
+          "restore-image"
+        ]
+      }
+    ],
+    "start": [
+      "bad-image",
+      "inspect"
+    ],
+    "guide": [
+      "bad-image",
+      "restore-image"
+    ],
+    "task": [
+      "crash",
+      "restore-image"
+    ],
+    "guideGoal": "Diagnose an image pull error, then restore the valid image.",
+    "taskGoal": "Recover a crash-looping workload by restoring its working image.",
+    "concept": "Diagnose the observed Pod state before applying a targeted repair."
+  },
+  "helm-kustomize": {
+    "title": "Rendered manifest composition",
+    "flow": [
+      "Base chart / YAML",
+      "Values or overlay",
+      "Rendered output"
+    ],
+    "controls": [
+      {
+        "label": "Renderer",
+        "values": [
+          "Helm values",
+          "Kustomize overlay"
+        ]
+      },
+      {
+        "label": "Replica override",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      }
+    ],
+    "start": [
+      "Helm values",
+      "1"
+    ],
+    "guide": [
+      "Helm values",
+      "2"
+    ],
+    "task": [
+      "Kustomize overlay",
+      "3"
+    ],
+    "guideGoal": "Render a Helm values override for two replicas.",
+    "taskGoal": "Render a Kustomize overlay for three replicas.",
+    "concept": "Render output before applying; this model demonstrates the resulting replica field."
+  },
+  "cluster-admin": {
+    "title": "Node maintenance",
+    "flow": [
+      "Node cordon",
+      "Disruption budget",
+      "Eviction"
+    ],
+    "controls": [
+      {
+        "label": "Node scheduling",
+        "values": [
+          "schedulable",
+          "cordoned"
+        ]
+      },
+      {
+        "label": "Allowed disruptions",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ]
+      }
+    ],
+    "start": [
+      "schedulable",
+      "0"
+    ],
+    "guide": [
+      "cordoned",
+      "0"
+    ],
+    "task": [
+      "cordoned",
+      "2"
+    ],
+    "guideGoal": "Cordon a node and observe that a zero budget blocks voluntary eviction.",
+    "taskGoal": "Cordon the node and allow two voluntary disruptions for this maintenance exercise.",
+    "concept": "Cordon prevents new scheduling; a PDB can block drain."
+  },
+  "operators-gitops": {
+    "title": "Desired-state reconciliation",
+    "flow": [
+      "Git desired state",
+      "Controller",
+      "Observed state"
+    ],
+    "controls": [
+      {
+        "label": "Desired replicas in Git",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "label": "Reconciliation",
+        "values": [
+          "paused",
+          "enabled"
+        ]
+      }
+    ],
+    "start": [
+      "3",
+      "paused"
+    ],
+    "guide": [
+      "2",
+      "enabled"
+    ],
+    "task": [
+      "3",
+      "enabled"
+    ],
+    "guideGoal": "Enable reconciliation and converge to two replicas.",
+    "taskGoal": "Converge to three replicas using the desired Git state.",
+    "concept": "A controller reconciles observed state toward desired state; Git alone does not guarantee health."
+  },
+  "capstone": {
+    "title": "End-to-end delivery",
+    "flow": [
+      "Deployment",
+      "Service",
+      "Healthy endpoints"
+    ],
+    "controls": [
+      {
+        "label": "Application image",
+        "values": [
+          "bad-image",
+          "nginx:1.27"
+        ]
+      },
+      {
+        "label": "Service selector",
+        "values": [
+          "wrong",
+          "web"
+        ]
+      }
+    ],
+    "start": [
+      "bad-image",
+      "wrong"
+    ],
+    "guide": [
+      "nginx:1.27",
+      "wrong"
+    ],
+    "task": [
+      "nginx:1.27",
+      "web"
+    ],
+    "guideGoal": "Restore the two application Pods; observe the Service still has no endpoints.",
+    "taskGoal": "Restore both healthy Pods and matching Service endpoints.",
+    "concept": "A healthy rollout and correct routing must both be verified."
+  }
+}

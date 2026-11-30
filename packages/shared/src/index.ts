@@ -6,3 +6,5 @@ export * from "./lesson";
 export * from "./simulator";
 
 export * from "./challenges";
+
+export * from './labs';
