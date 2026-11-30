@@ -25,7 +25,8 @@
     "zod": "^3.25.0",
     "yaml": "^2.8.0",
     "swagger-ui-express": "^5.0.1",
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "google-auth-library": "10.7.0"
   },
   "devDependencies": {
     "@types/express": "*",
