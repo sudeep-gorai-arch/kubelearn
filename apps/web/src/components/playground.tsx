@@ -1,5 +1,6 @@
 'use client';
 import {apiBase} from './api';
+import {accountWrite,sessionSnapshot} from './session';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {motion,AnimatePresence,useReducedMotion} from 'framer-motion';
 import {autocomplete,demoCluster,demoManifest,execute,endpoints,type Cluster,type Resource,type Result} from '@kube/shared';
@@ -70,10 +71,10 @@ export function Playground({goal,onPass,initialManifest,standalone=false}:{goal?
  useEffect(()=>{if(!standalone)return;try{if(localStorage.getItem('kubelearn.playground.tour.v1')!=='seen')setHelp(true)}catch{setHelp(true)}},[standalone]);
  const closeHelp=()=>{setHelp(false);try{localStorage.setItem('kubelearn.playground.tour.v1','seen')}catch{}};
  const accept=useCallback((command:string,result:Result)=>{
-  stateRef.current=result.state;setState(result.state);setValidation(null);setLastDiff({added:result.diff.added.length,removed:result.diff.removed.length,changed:result.diff.changed.length});
+  stateRef.current=result.state;setState(result.state);if(standalone&&sessionSnapshot().status==='signed-in')void accountWrite('/me/playground',{ok:result.ok},false).catch(()=>setLines(x=>[...x.slice(-79),{command:'',text:'Practice activity could not be saved to your account.',ok:false}]));setValidation(null);setLastDiff({added:result.diff.added.length,removed:result.diff.removed.length,changed:result.diff.changed.length});
   setLines(x=>[...x.slice(-79),{command,text:result.text,ok:result.ok}]);setHistory(x=>{const h=[...x.slice(-99),command];cursor.current=h.length;return h});setInput('');
   if(meetsGoal(goal,initialManifest,command,result)){setPassed(true);onPassRef.current?.()}
- },[goal,initialManifest]);
+ },[goal,initialManifest,standalone]);
  const release=useCallback(()=>{if(timer.current)clearTimeout(timer.current);timer.current=undefined;pending.current=null;setBusy(false)},[]);
  useEffect(()=>{
   if(!apiBase)return;let ws:WebSocket;try{ws=new WebSocket(apiBase.replace(/^http/,'ws')+'/simulator')}catch{return}

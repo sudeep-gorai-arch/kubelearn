@@ -10,6 +10,11 @@ model User {
  email String @unique
  password String?
  googleId String? @unique
+ name String?
+ picture String?
+ challengeScores ChallengeScore[]
+ reviews ReviewSchedule[]
+ playground PlaygroundStats?
  timezone String @default("UTC")
  optIn Boolean @default(false)
  progress Progress[]
@@ -61,4 +66,28 @@ model Streak {
  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
  lastDay String
  count Int
+}
+
+model ChallengeScore {
+ userId String
+ challengeId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ stars Int
+ commands Int
+ hints Int
+ @@id([userId,challengeId])
+}
+model ReviewSchedule {
+ userId String
+ lessonId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ stage Int @default(0)
+ reviewedAt DateTime @default(now())
+ @@id([userId,lessonId])
+}
+model PlaygroundStats {
+ userId String @id
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ commands Int @default(0)
+ successful Int @default(0)
 }

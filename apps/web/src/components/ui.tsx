@@ -1,8 +1,9 @@
 'use client';
 import {motion,MotionConfig,AnimatePresence,useReducedMotion} from 'framer-motion';
+import {SessionBootstrap} from './session';
 import {spring,duration} from '@kube/shared';
 import {useEffect,useRef,useState,useId,type ReactNode,type ButtonHTMLAttributes} from 'react';
-export function Providers({children}:{children:ReactNode}){return <MotionConfig reducedMotion="user">{children}</MotionConfig>}
+export function Providers({children}:{children:ReactNode}){return <MotionConfig reducedMotion="user"><SessionBootstrap/>{children}</MotionConfig>}
 export function ThemeToggle(){const [dark,setDark]=useState(false);useEffect(()=>setDark(document.documentElement.classList.contains('dark')),[]);return <button className="outline-button" aria-label="Toggle color theme" aria-pressed={dark} onClick={()=>{const next=!dark;setDark(next);document.documentElement.classList.toggle('dark',next);try{localStorage.setItem('theme',next?'dark':'light')}catch{}}}>{dark?'☀ Light':'☾ Dark'}</button>}
 export function Button({children,onClick,disabled,type='button'}:ButtonHTMLAttributes<HTMLButtonElement>){const reduced=useReducedMotion();return <motion.button type={type} disabled={disabled} onClick={onClick} className="primary" whileHover={disabled||reduced?{}:{scale:[1,.96,1.06]}} whileTap={disabled||reduced?{}:{scaleX:1.08,scaleY:.88}} transition={spring.bounce}>{children}</motion.button>}
 export function Card({children}:{children:ReactNode}){const reduced=useReducedMotion();return <motion.div className="panel" whileHover={reduced?{}:{y:-7,rotate:[0,-.8,.5,0]}} whileTap={reduced?{}:{y:2,scale:.98}} transition={spring.settle}>{children}</motion.div>}

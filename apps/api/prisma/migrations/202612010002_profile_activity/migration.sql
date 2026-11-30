@@ -1,0 +1,5 @@
+ALTER TABLE "User" ADD COLUMN "name" TEXT, ADD COLUMN "picture" TEXT;
+CREATE TABLE "ChallengeScore" ("userId" TEXT NOT NULL, "challengeId" TEXT NOT NULL, "stars" INTEGER NOT NULL, "commands" INTEGER NOT NULL, "hints" INTEGER NOT NULL, CONSTRAINT "ChallengeScore_pkey" PRIMARY KEY ("userId","challengeId"), CONSTRAINT "ChallengeScore_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE TABLE "ReviewSchedule" ("userId" TEXT NOT NULL, "lessonId" TEXT NOT NULL, "stage" INTEGER NOT NULL DEFAULT 0, "reviewedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "ReviewSchedule_pkey" PRIMARY KEY ("userId","lessonId"), CONSTRAINT "ReviewSchedule_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE TABLE "PlaygroundStats" ("userId" TEXT PRIMARY KEY, "commands" INTEGER NOT NULL DEFAULT 0, "successful" INTEGER NOT NULL DEFAULT 0, CONSTRAINT "PlaygroundStats_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE);
+REVOKE ALL ON TABLE "ChallengeScore","ReviewSchedule","PlaygroundStats" FROM anon, authenticated;

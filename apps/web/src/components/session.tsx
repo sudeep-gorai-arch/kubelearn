@@ -1,0 +1,24 @@
+'use client';
+import {useEffect,useSyncExternalStore} from 'react';
+import {api} from './api';
+export type LessonProgress={lessonId:string;position:number;completedAt:string|null;xp:number};
+export type Score={challengeId:string;stars:number;commands:number;hints:number};
+export type Profile={id:string;email:string;name?:string|null;picture?:string|null;xp:number;level:number;optIn:boolean;progress:LessonProgress[];badges:{badgeId:string;badge:{title:string}}[];streak?:{count:number}|null;challengeScores?:Score[];reviews?:{lessonId:string;stage:number;reviewedAt:string}[];playground?:{commands:number;successful:number}|null;_count?:{attempts:number};correctAttempts?:number};
+type Session={status:'loading'|'guest'|'signed-in'|'error';profile:Profile|null};
+const initial:Session={status:'loading',profile:null};let current=initial;
+const listeners=new Set<()=>void>();let fetching:Promise<void>|undefined;let generation=0;
+function emit(next:Session){current=next;listeners.forEach(fn=>fn())}
+function subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn)}}
+export function sessionSnapshot(){return current}
+export function useSession(){return useSyncExternalStore(subscribe,sessionSnapshot,()=>initial)}
+export function refreshSession(){if(fetching)return fetching;const epoch=generation;fetching=(async()=>{try{const profile=await api<Profile>('/me');if(epoch===generation)emit({status:'signed-in',profile})}catch(e){if(epoch!==generation)return;const message=e instanceof Error?e.message:'';if((e as {status?:number})?.status===401||message==='Sign in required'||message==='Refresh required'||message==='Refresh expired')emit({status:'guest',profile:null});else if(current.status!=='signed-in')emit({status:'error',profile:null})}finally{fetching=undefined}})();return fetching}
+export function SessionBootstrap(){useEffect(()=>{void refreshSession();const onFocus=()=>{void refreshSession()};window.addEventListener('focus',onFocus);return()=>window.removeEventListener('focus',onFocus)},[]);return null}
+let queue:Promise<unknown>=Promise.resolve();
+export function accountWrite<T=unknown>(path:string,body:unknown,refresh=true):Promise<T>{const id=current.profile?.id,epoch=generation;if(current.status!=='signed-in'||!id)return Promise.reject(Error('Sign in required'));const work=queue.catch(()=>{}).then(async()=>{if(current.profile?.id!==id||epoch!==generation)throw Error('Session changed');const result=await api<T>(path,body);if(refresh&&epoch===generation)await refreshSession();return result});queue=work;return work}
+export async function accountAction(action:'logout'|'reset'|'delete'){
+ await queue.catch(()=>{});await api(action==='logout'?'/auth/logout':'/me/'+action,action==='logout'?{}:{confirm:action==='reset'?'RESET':'DELETE'});
+ generation++;emit(action==='reset'?{status:'loading',profile:null}:{status:'guest',profile:null});
+ // Remove legacy browser-only activity, which is not safe to attribute to a particular account.
+ for(const k of ['kubelearn.progress.v1','kubelearn.review.v1','kubelearn.challenges.scores.v1'])try{localStorage.removeItem(k)}catch{}
+ location.href=action==='reset'?'/profile':'/';
+}
