@@ -8,20 +8,39 @@ let cancelFlight:(()=>void)|undefined;
 function createFlight(start:{x:number;y:number},end:{x:number;y:number}){
  const dx=end.x-start.x,dy=end.y-start.y,distance=Math.hypot(dx,dy);
  const ux=distance>1?dx/distance:0,uy=distance>1?dy/distance:-1;
- let nx=-uy,ny=ux;
- const cx=start.x+dx*.48,cy=start.y+dy*.48;
- const room=(x:number,y:number)=>Math.min(x,window.innerWidth-x,y,window.innerHeight-y);
- const radius=Math.max(16,Math.min(50,distance*.14,Math.max(16,room(cx,cy)/2.5)));
- if(room(cx+nx*radius*2,cy+ny*radius*2)<room(cx-nx*radius*2,cy-ny*radius*2)){nx=-nx;ny=-ny}
- const point=(u:number,v:number)=>`${(start.x+ux*u+nx*v).toFixed(2)} ${(start.y+uy*u+ny*v).toFixed(2)}`;
- const at=distance*.48,r=radius,k=r*.55228475;
- // Four cubic curves make a full loop with a continuous forward tangent.
- const d=`M ${point(0,0)} C ${point(distance*.16,-r*.3)} ${point(at-r,0)} ${point(at,0)}
- C ${point(at+k,0)} ${point(at+r,r-k)} ${point(at+r,r)}
- C ${point(at+r,r+k)} ${point(at+k,2*r)} ${point(at,2*r)}
- C ${point(at-k,2*r)} ${point(at-r,r+k)} ${point(at-r,r)}
- C ${point(at-r,r-k)} ${point(at-k,0)} ${point(at,0)}
- C ${point(at+distance*.14,0)} ${point(distance*.85,-r*.6)} ${point(distance,0)}`;
+ const nx=-uy,ny=ux;
+ // Small variations make each flight feel hand-drawn, rather than replaying a fixed circle.
+ const phase=(Math.random()-.5)*.8,loopStart=.19+Math.random()*.07,loopEnd=.72+Math.random()*.08;
+ const radius=Math.min(52,distance*(.135+Math.random()*.035));
+ const wave=Math.min(38,distance*(.085+Math.random()*.035));
+ const preferred=Math.random()<.5?-1:1;
+ function sample(side:number,size:number){
+  return Array.from({length:65},(_,i)=>{
+   const t=i/64;
+   const q=Math.max(0,Math.min(1,(t-loopStart)/(loopEnd-loopStart)));
+   const theta=2*Math.PI*q*q*(3-2*q);
+   const envelope=Math.sin(Math.PI*t);
+   // An asymmetric curl drifts forward along an S-shaped baseline.
+   const along=distance*t+size*radius*Math.sin(theta)*(1+.13*Math.sin(theta));
+   const across=side*size*(wave*envelope*Math.sin(2.5*Math.PI*t+phase)+radius*(1-Math.cos(theta))*(.88+.12*Math.sin(theta)));
+   return {x:start.x+ux*along+nx*across,y:start.y+uy*along+ny*across};
+  });
+ }
+ const penalty=(points:{x:number;y:number}[])=>points.slice(1,-1).reduce((sum,p)=>sum+Math.max(0,24-p.x)+Math.max(0,p.x-window.innerWidth+24)+Math.max(0,24-p.y)+Math.max(0,p.y-window.innerHeight+24),0);
+ let points=sample(preferred,1),best=penalty(points);
+ for(const size of [1,.8,.6,.4])for(const side of [preferred,-preferred]){
+  const candidate=sample(side,size),score=penalty(candidate)+(1-size)*12;
+  if(score<best){points=candidate;best=score}
+ }
+ // Interpolate the sampled curve with continuous tangents.
+ const xy=(p:{x:number;y:number})=>p.x.toFixed(2)+' '+p.y.toFixed(2);
+ let d='M '+xy(points[0]);
+ for(let i=0;i<points.length-1;i++){
+  const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],e=points[Math.min(points.length-1,i+2)];
+  const control1={x:b.x+(c.x-a.x)/6,y:b.y+(c.y-a.y)/6};
+  const control2={x:c.x-(e.x-b.x)/6,y:c.y-(e.y-b.y)/6};
+  d+=' C '+xy(control1)+' '+xy(control2)+' '+xy(c);
+ }
  const overlay=document.createElementNS(NS,'svg');overlay.classList.add('nav-plane-overlay');overlay.setAttribute('aria-hidden','true');overlay.setAttribute('viewBox',`0 0 ${window.innerWidth} ${window.innerHeight}`);
  const route=document.createElementNS(NS,'path');route.setAttribute('d',d);route.setAttribute('fill','none');route.setAttribute('stroke','none');
  const trail=document.createElementNS(NS,'polyline');trail.setAttribute('class','nav-plane-trail');
@@ -61,7 +80,7 @@ export function AnimatedNavLink({href,className,children,arrow='↗',onNavigate}
    function tick(now:number){
     if(cancelled)return;try{if(origin===undefined)origin=now;
     const elapsed=now-origin;
-    if(elapsed<windup){const t=elapsed/windup,angle=Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI;plane.setAttribute('transform',`translate(${start.x-9*Math.sin(t*Math.PI/2)} ${start.y+5*Math.sin(t*Math.PI/2)}) rotate(${angle}) scale(${.72+.13*t})`);frame=requestAnimationFrame(tick);return}
+    if(elapsed<windup){const t=elapsed/windup,first=route.getPointAtLength(Math.min(length,5)),angle=Math.atan2(first.y-start.y,first.x-start.x)*180/Math.PI;plane.setAttribute('transform',`translate(${start.x-9*Math.sin(Math.PI*t)} ${start.y+5*Math.sin(Math.PI*t)}) rotate(${angle}) scale(${.72+.13*t})`);frame=requestAnimationFrame(tick);return}
     const t=Math.min(1,(elapsed-windup)/duration),progress=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
     const pos=route.getPointAtLength(progress*length),ahead=route.getPointAtLength(Math.min(length,progress*length+2)),behind=route.getPointAtLength(Math.max(0,progress*length-2));
     const angle=Math.atan2(ahead.y-behind.y,ahead.x-behind.x)*180/Math.PI;
