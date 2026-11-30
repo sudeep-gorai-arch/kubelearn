@@ -17,9 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install workspace dependencies
+      - name: Audit locked dependencies
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm audit --audit-level=low
+          npm audit --omit=dev --audit-level=low
+      - name: Install locked workspace dependencies
+        run: npm ci
       - name: Generate Prisma client
         run: npm exec -w @kube/api -- prisma generate
       - name: Run tests

@@ -1,7 +1,8 @@
 name: Security database compatibility
 on:
   push:
-    branches: [security/launch-hardening]
+    branches: [main, security/launch-hardening]
+    paths: ['apps/api/**', 'packages/shared/**', 'package.json', 'package-lock.json', '.github/workflows/security-db.yml']
 permissions:
   contents: read
 jobs:
@@ -34,7 +35,7 @@ jobs:
           node-version: '22'
       - name: Install and generate
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm ci
           npm exec -w @kube/api -- prisma generate
       - name: Prepare isolated PostgreSQL roles
         run: |
