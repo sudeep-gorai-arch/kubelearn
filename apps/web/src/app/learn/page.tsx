@@ -2,6 +2,28 @@
 import Link from 'next/link';
 import {lessons} from '@kube/shared';
 import {motion,useReducedMotion} from 'framer-motion';
-import {Mascot,ProgressRing,ThemeToggle,Badge} from '../../components/ui';
+import {Mascot,ProgressRing,Badge} from '../../components/ui';
 import {useProgress,xpOf} from '../../components/progress';
-export default function MapPage(){const {progress,ready}=useProgress();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));return <main className="shell learning"><nav className="nav"><Link className="brand" href="/">⬡ KubeLearn</Link><Link href="/playground">Playground</Link><ThemeToggle/></nav><header className="map-head"><div><Badge>YOUR LEARNING PATH</Badge><h1>Cluster quest</h1><p>Eight milestones. One cloud-native adventure.</p></div><div className="xp-panel"><ProgressRing value={Math.round(progress.completed.length/8*100)}/><strong>{xpOf(progress)} XP</strong></div></header><section className="quest-map" aria-label="Lesson map"><svg className="quest-track" viewBox="0 0 100 800" preserveAspectRatio="none" aria-hidden="true"><path d="M25 50 Q95 100 75 150 T25 250 T75 350 T25 450 T75 550 T25 650 T75 750" fill="none" stroke="currentColor" strokeWidth="1.2" strokeDasharray="3 3"/></svg>{lessons.map((l,i)=>{const done=progress.completed.includes(l.id),active=ready&&i===current;return <div key={l.id} className={'quest-row '+(i%2?'right':'left')}><div className={'quest-node '+(done?'done':active?'active':'locked')}>{done?'✓':active?'⬡':'🔒'}</div><div className="quest-copy"><Badge tone={done?'success':'neutral'}>{done?'Completed':active?'Current':'Locked'}</Badge><h2>{l.title}</h2><p>{l.summary}</p>{ready&&(done||active)&&<Link className="primary inline-cta" href={`/learn/${l.id}`}>{done?'Replay':'Begin'} →</Link>}{!l.steps.length&&<small>Coming in a future phase</small>}</div>{active&&<motion.div className="map-mascot" initial={reduced?false:{x:-80,y:50}} animate={reduced?{x:0,y:0}:{x:[-80,-40,0],y:[50,-15,0],rotate:[-8,8,0]}} transition={{duration:.8,ease:'easeOut'}}><Mascot expression="happy"/></motion.div>}</div>})}</section></main>}
+
+function Lock(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>}
+export default function MapPage(){
+ const {progress,ready}=useProgress();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));const completed=progress.completed.length;
+ return <main className="shell learning quest-page">
+  <header className="map-head"><div><Badge>YOUR LEARNING PATH</Badge><h1>Cluster quest<span className="quest-title-dot">.</span></h1><p>Follow the trail, unlock Kubernetes milestones and master your cluster.</p><div className="quest-overview"><span>{completed} of {lessons.length} milestones</span><span>✦ {xpOf(progress)} XP earned</span></div></div><div className="xp-panel"><ProgressRing value={Math.round(completed/lessons.length*100)}/><strong>{xpOf(progress)} XP</strong></div></header>
+  <div className="quest-intro"><div><span className="section-kicker">THE KUBERNETES JOURNEY</span><h2>One milestone at a time.</h2></div><div className="quest-legend"><span><i className="legend-dot legend-done"/>Completed</span><span><i className="legend-dot legend-current"/>Current</span><span><i className="legend-dot legend-locked"/>Locked</span></div></div>
+  <section className="quest-map quest-maze" aria-label="Kubernetes lesson map">
+   <div className="trail-start"><span>START</span><i/></div>
+   {lessons.map((l,i)=>{
+    const done=progress.completed.includes(l.id),active=ready&&i===current,side=i%2?'right':'left',x=i%2?76:24;
+    const upper=i===0?`M50 0 C50 22 ${x} 22 ${x} 50`:`M50 0 C50 23 ${x} 23 ${x} 50`;
+    const lower=`M${x} 50 C${x} 77 50 77 50 100`;
+    return <article key={l.id} className={'maze-row '+side+(done?' maze-done':active?' maze-active':' maze-locked')}>
+      <div className="maze-track" aria-hidden="true"><svg className="maze-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={upper+' '+lower} className="maze-path-base" vectorEffect="non-scaling-stroke"/>{(done||active)&&<path d={done?upper+' '+lower:upper} className="maze-path-filled" vectorEffect="non-scaling-stroke"/>}</svg><div className="maze-node-position" style={{left:x+'%'}}><motion.div className="maze-node" initial={false} animate={active&&!reduced?{scale:[1,1.08,1]}:{scale:1}} transition={active&&!reduced?{duration:2.2,repeat:Infinity,ease:'easeInOut'}:{duration:0}}>{done?'✓':active?'⬡':<Lock/>}</motion.div><span className="maze-step">{String(i+1).padStart(2,'0')}</span></div></div>
+      <div className="maze-card-wrap"><motion.div className="quest-copy maze-card" initial={reduced?false:{opacity:0,y:12}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.32,delay:.04}}><div className="maze-card-top"><Badge tone={done?'success':active?'warning':'neutral'}>{done?'Completed':active?'Current quest':'Locked'}</Badge><span className="maze-xp">+{l.xp} XP</span></div><h2>{l.title}</h2><p>{l.summary}</p>{ready&&(done||active)?<Link className="primary maze-action" href={`/learn/${l.id}`}>{done?'Replay lesson':'Begin quest'} <span aria-hidden="true">→</span></Link>:<span className="maze-lock-text"><Lock/> Complete the previous milestone</span>}{!l.steps.length&&<small>Coming in a future phase</small>}</motion.div></div>
+      {active&&<div className="maze-mascot"><Mascot expression="happy"/><span>You are here!</span></div>}
+    </article>
+   })}
+   <div className="trail-end"><div className="trail-trophy" aria-hidden="true">✦</div><strong>Cluster champion</strong><span>{completed===lessons.length?'All milestones complete!':'Your journey to Kubernetes mastery'}</span></div>
+  </section>
+ </main>
+}

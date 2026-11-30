@@ -268,3 +268,54 @@ p{color:rgb(var(--muted))}
  .hero-art:hover .hero-art-label{letter-spacing:.22em;color:#F4EDE4}
 }
 @media(prefers-reduced-motion:reduce){.hero-art,.hero-art::before,.hero-art *{transition:none!important}.hero-art:hover,.hero-art:hover .wheel-wrap,.hero-art:hover .hero-orbit,.hero-art:hover .orbit-tile,.hero-art:hover .orbit-dot{transform:none!important}.hero-art:hover .kube-wheel{transform:rotate(-8deg)!important}}
+
+/* A winding, continuous quest trail with alternating lesson cards. */
+.quest-page .map-head{position:relative;overflow:hidden;background:radial-gradient(ellipse at 92% 12%,#2a9d8f35,transparent 55%),var(--soft-teal);min-height:180px}
+.quest-title-dot{color:var(--coral)}
+.quest-overview{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.quest-overview span{background:rgb(var(--panel));border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:.8rem;font-weight:700}
+.quest-intro{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:34px 0 20px}
+.quest-intro h2{font-size:clamp(1.6rem,3vw,2.5rem)}
+.quest-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:.78rem;font-weight:650}
+.quest-legend span{display:flex;align-items:center;gap:6px}
+.legend-dot{width:12px;height:12px;border-radius:50%;border:1px solid var(--line);background:rgb(var(--panel))}
+.legend-done{background:var(--teal);border-color:var(--teal)}.legend-current{background:var(--coral);border-color:var(--coral)}
+.quest-page .quest-maze{display:block;position:relative;padding:24px clamp(12px,3vw,50px);border:1px solid var(--line);border-radius:26px;background:radial-gradient(circle at 15% 20%,var(--soft-teal),transparent 25%),radial-gradient(circle at 85% 76%,var(--soft-coral),transparent 23%),rgb(var(--panel));overflow:hidden}
+.quest-maze .maze-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,30%) minmax(0,1fr);grid-template-areas:"left track right";position:relative;align-items:stretch;min-height:215px}
+.maze-track{grid-area:track;position:relative;min-height:100%;isolation:isolate}
+.maze-path{position:absolute;inset:0;height:100%;width:100%;overflow:visible}
+.maze-path-base,.maze-path-filled{fill:none;stroke-width:5;stroke-linecap:round}
+.maze-path-base{stroke:var(--line);stroke-dasharray:5 10}
+.maze-path-filled{stroke:var(--teal)}
+.maze-node-position{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;z-index:2}
+.maze-node{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgb(var(--panel));border:2px solid var(--line);color:rgb(var(--muted));font-size:1.6rem;font-weight:800;box-shadow:0 4px 10px #26465316}
+.maze-step{position:absolute;top:calc(100% + 6px);font-size:.67rem;font-weight:800;padding:3px 7px;border-radius:8px;background:rgb(var(--panel));color:rgb(var(--muted));white-space:nowrap}
+.maze-done .maze-node{background:var(--teal);border-color:var(--teal);color:#10242c}
+.maze-active .maze-node{background:var(--coral);border:3px solid rgb(var(--panel));color:#10242c;box-shadow:0 0 0 6px #e76f5138,0 6px 18px #e76f5140}
+.maze-card-wrap{grid-area:left;align-self:center;padding:12px 0;min-width:0;position:relative}
+.maze-row.right .maze-card-wrap{grid-area:right}
+.maze-card-wrap::after{content:"";position:absolute;top:50%;right:-1px;width:18px;border-top:2px dashed var(--line);transform:translateX(100%);pointer-events:none}
+.maze-row.right .maze-card-wrap::after{right:auto;left:-1px;transform:translateX(-100%)}
+.quest-maze .maze-card{min-width:0;width:100%;padding:clamp(16px,2.3vw,28px);border-radius:20px;gap:9px;position:relative;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
+.maze-card-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;width:100%}
+.maze-xp{font-weight:750;font-size:.78rem;color:rgb(var(--accent));white-space:nowrap}
+.quest-maze .maze-card h2{margin:6px 0 0;font-size:clamp(1.2rem,2vw,1.7rem);overflow-wrap:anywhere}
+.quest-maze .maze-card p{margin:0 0 8px;font-size:.9rem}
+.maze-active .maze-card{border:2px solid var(--coral);box-shadow:0 7px 25px #e76f5122}
+.maze-done .maze-card{border-color:var(--teal)}
+.maze-locked .maze-card{box-shadow:none}
+.maze-action{align-self:flex-start;border-radius:999px;min-height:44px;padding:10px 20px;gap:10px;font-size:.87rem}
+.maze-active .maze-action{background:var(--coral);border-color:var(--coral);color:#10242c}
+.maze-active .maze-action:hover{background:#f38d72;border-color:#f38d72}
+.maze-lock-text{display:flex;align-items:center;gap:7px;color:rgb(var(--muted));font-size:.78rem}
+.maze-lock-text svg{width:15px;height:15px;flex:none}
+.maze-mascot{grid-area:right;align-self:center;justify-self:center;display:grid;justify-items:center;gap:5px;color:rgb(var(--accent));font-weight:750;font-size:.8rem}
+.maze-row.right .maze-mascot{grid-area:left}.maze-mascot svg{width:85px;height:85px}
+.trail-start,.trail-end{display:grid;justify-items:center;text-align:center;gap:7px;color:rgb(var(--accent))}
+.trail-start span{font-weight:800;font-size:.74rem;letter-spacing:.15em}.trail-start i{width:14px;height:14px;border:3px solid var(--teal);border-radius:50%}
+.trail-end{gap:8px}.trail-end span{font-size:.8rem;color:rgb(var(--muted))}
+.trail-trophy{width:62px;height:62px;background:var(--soft-coral);color:var(--coral);border:2px solid var(--coral);border-radius:20px;display:grid;place-items:center;font-size:2rem}
+@media(hover:hover) and (pointer:fine){.maze-card:hover{border-color:var(--teal);box-shadow:0 12px 30px #26465325}.maze-active .maze-card:hover{border-color:var(--coral)}}
+@media(max-width:900px){.quest-maze .maze-row{grid-template-columns: minmax(90px,25%) minmax(0,1fr);grid-template-areas:"track right";min-height:200px}.maze-row .maze-card-wrap,.maze-row.right .maze-card-wrap{grid-area:right}.maze-row .maze-card-wrap::after,.maze-row.right .maze-card-wrap::after{left:0;right:auto;transform:translateX(-100%)}.maze-row .maze-mascot,.maze-row.right .maze-mascot{display:none}.quest-maze .trail-start,.quest-maze .trail-end{justify-items:center;width:25%;min-width:90px}.trail-end strong,.trail-end span{font-size:.7rem}.maze-node{width:48px;height:48px;font-size:1.2rem}.maze-node svg{width:18px;height:18px}.maze-path-base,.maze-path-filled{stroke-width:4}.quest-intro{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){.quest-page .quest-maze{padding:18px 9px}.quest-maze .maze-row{grid-template-columns:minmax(58px,21%) minmax(0,1fr);min-height:188px}.quest-maze .trail-start,.quest-maze .trail-end{width:21%;min-width:58px}.maze-node{width:36px;height:36px;font-size:1rem}.maze-node svg{width:15px;height:15px}.quest-maze .maze-card{padding:14px;gap:8px}.maze-card-top{gap:6px}.maze-card-top .badge{font-size:.65rem;padding:4px 8px}.maze-xp{font-size:.66rem}.quest-maze .maze-card p{font-size:.82rem}.maze-lock-text{font-size:.68rem}.maze-action{font-size:.78rem;padding:10px 14px}.quest-legend{gap:10px}.trail-end strong,.trail-end span{overflow-wrap:anywhere}.trail-trophy{width:40px;height:40px;font-size:1.4rem}}
+@media(prefers-reduced-motion:reduce){.quest-maze .maze-card{transition:none!important}}
