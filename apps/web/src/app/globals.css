@@ -385,3 +385,6 @@ p{color:rgb(var(--muted))}
 .nav-flight-arrow{position:fixed;display:grid;place-items:center;z-index:1000;pointer-events:none;width:34px;height:34px;border-radius:50%;background:#E76F51;color:#10242C;box-shadow:0 5px 16px #26465345;font-size:21px;font-weight:800;line-height:1;transform:translate(-50%,-50%);will-change:transform,opacity}
 @media(max-width:900px){.site-nav-links{gap:6px}.site-nav-links a{padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.site-nav-links a,.nav-tab-label,.nav-launch-arrow{transition:none!important}.site-nav-links a:hover .nav-tab-label{transform:none}.nav-launching{animation:none}}
+
+/* Coral folded paper plane with a progressively drawn looping trail. */
+.nav-plane-overlay{position:fixed;inset:0;width:100vw;height:100vh;z-index:1000;pointer-events:none;overflow:visible}.nav-plane-trail{fill:none;stroke:#E76F51;stroke-width:2;stroke-dasharray:4 7;stroke-linecap:round;stroke-linejoin:round;opacity:.8}.nav-paper-plane{filter:drop-shadow(0 5px 5px #10242c50);stroke-linejoin:round}.nav-launching{animation:nav-windup .16s ease both}@media(prefers-reduced-motion:reduce){.nav-plane-overlay{display:none}}
