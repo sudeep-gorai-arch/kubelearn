@@ -1,0 +1,78 @@
+{
+  "id": "pods",
+  "title": "Pods",
+  "summary": "Run containers together in the smallest deployable Kubernetes unit.",
+  "xp": 100,
+  "steps": [
+    {
+      "type": "explain",
+      "title": "Meet the Pod",
+      "body": "A Pod is the smallest deployable unit in Kubernetes. It wraps one or more containers that share a network identity and can share volumes. Containers in a Pod run on the same node.",
+      "diagram": true
+    },
+    {
+      "type": "analogy",
+      "title": "Think of a shared apartment",
+      "body": "A Pod is like an apartment. Containers are roommates: they share an address and can share a cupboard (volume), but each has its own job. Different apartments have different addresses."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What do containers in a Pod share?",
+      "options": [
+        "A network namespace",
+        "A separate node each",
+        "A Deployment name only"
+      ],
+      "answer": 0,
+      "feedback": "Containers in one Pod share networking and can communicate using localhost."
+    },
+    {
+      "type": "quiz-match",
+      "title": "Match the concepts",
+      "pairs": [
+        {
+          "id": "a",
+          "left": "Pod",
+          "right": "Smallest deployable unit"
+        },
+        {
+          "id": "b",
+          "left": "Container",
+          "right": "Runs an application process"
+        },
+        {
+          "id": "c",
+          "left": "Node",
+          "right": "Machine hosting Pods"
+        }
+      ]
+    },
+    {
+      "type": "fix-yaml",
+      "title": "Repair the Pod manifest",
+      "starter": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\nspec:\n  containers:\n    - name: nginx\n      image: \n",
+      "hints": [
+        "Look at the container definition.",
+        "The image field must name a container image.",
+        "Try image: nginx:1.27"
+      ],
+      "solution": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: web\nspec:\n  containers:\n    - name: nginx\n      image: nginx:1.27\n"
+    },
+    {
+      "type": "explain",
+      "title": "Pods are disposable",
+      "body": "Pods can be replaced and their IP addresses can change. A bare Pod is not automatically recreated on another node when lost. Controllers such as Deployments manage replacement Pods.",
+      "diagram": false
+    },
+    {
+      "type": "playground",
+      "title": "Scale to 3",
+      "goal": "scale"
+    },
+    {
+      "type": "playground",
+      "title": "Delete a Pod and watch it heal",
+      "goal": "heal"
+    }
+  ]
+}

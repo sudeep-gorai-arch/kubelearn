@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="shell" role="status" aria-label="Loading page"><div className="panel" style={{minHeight:240}}><p>Loading your adventure…</p><div className="skeleton" style={{height:40,width:'70%'}}/></div></main>}

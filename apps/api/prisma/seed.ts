@@ -1,0 +1,1 @@
+import {PrismaClient} from '@prisma/client'; const db=new PrismaClient(); async function main(){for(const [id,title] of [['first-pod','Pod Pioneer'],['three-days','Three-day streak']])await db.badge.upsert({where:{id},create:{id,title},update:{title}})} main().finally(()=>db.$disconnect());

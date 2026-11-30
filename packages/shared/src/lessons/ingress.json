@@ -1,0 +1,69 @@
+{
+  "id": "ingress",
+  "title": "Ingress",
+  "summary": "Route external HTTP traffic to Services.",
+  "xp": 100,
+  "steps": [
+    {
+      "type": "explain",
+      "title": "Understand Ingress",
+      "body": "Ingress defines HTTP host and path routing to Services. A real cluster needs an Ingress controller to implement these rules.",
+      "diagram": true,
+      "diagramText": "HTTP host/path \u2192 Ingress \u2192 Service \u2192 Pod"
+    },
+    {
+      "type": "analogy",
+      "title": "Think of it this way",
+      "body": "A building receptionist routes visitors by department and room."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What routes HTTP paths?",
+      "options": [
+        "Ingress",
+        "PVC",
+        "ConfigMap"
+      ],
+      "answer": 0,
+      "feedback": "Ingress \u2014 Ingress defines HTTP host and path routing to Services. A real cluster needs an Ingress controller to implement these rules."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What implements Ingress rules?",
+      "options": [
+        "ReplicaSet",
+        "Secret",
+        "Ingress controller"
+      ],
+      "answer": 2,
+      "feedback": "Ingress controller \u2014 Ingress defines HTTP host and path routing to Services. A real cluster needs an Ingress controller to implement these rules."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What is a typical backend?",
+      "options": [
+        "Namespace",
+        "Service",
+        "Node disk"
+      ],
+      "answer": 1,
+      "feedback": "Service \u2014 Ingress defines HTTP host and path routing to Services. A real cluster needs an Ingress controller to implement these rules."
+    },
+    {
+      "type": "fix-yaml",
+      "title": "Repair the Ingress manifest",
+      "starter": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: training\nspec:\n  rules:\n    - host: training.example\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: web\n                port:\n                  number: 0\n",
+      "solution": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: training\nspec:\n  rules:\n    - host: training.example\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: web\n                port:\n                  number: 80\n",
+      "hints": [
+        "Inspect the number field.",
+        "Use number: 80."
+      ]
+    },
+    {
+      "type": "playground",
+      "title": "Try it in the cluster",
+      "goal": "ingress",
+      "manifest": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: training\nspec:\n  rules:\n    - host: training.example\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: web\n                port:\n                  number: 80\n"
+    }
+  ]
+}

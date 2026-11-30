@@ -1,0 +1,21 @@
+# Import manually after CI passes and the Supabase database is configured.
+services:
+  - type: web
+    name: kubelearn-api
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm install --include=dev && npm run build -w @kube/api
+    startCommand: npm run migrate -w @kube/api && npm run seed -w @kube/api && npm run start -w @kube/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

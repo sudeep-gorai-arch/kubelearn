@@ -1,0 +1,24 @@
+import {describe,it,expect} from 'vitest';
+import {createCluster,demoCluster,demoManifest,execute,endpoints,autocomplete} from './simulator';
+const run=(cmd:string,yaml='',s=demoCluster())=>execute(s,cmd,yaml);
+const pods=(s:ReturnType<typeof createCluster>)=>s.objects.filter(x=>x.kind==='Pod');
+describe('cluster',()=>{
+ it('starts with two nodes',()=>expect(createCluster().objects.filter(x=>x.kind==='Node')).toHaveLength(2));
+ it('demo has one pod',()=>expect(pods(demoCluster())).toHaveLength(1));
+ it('deterministic',()=>expect(demoCluster()).toEqual(demoCluster()));
+ it('immutable',()=>{const s=demoCluster(),before=JSON.stringify(s);run('kubectl scale deploy web --replicas=3','',s);expect(JSON.stringify(s)).toBe(before)});
+ for(const n of [0,1,2,3,6,12,13,20])it(`scales to ${n}`,()=>{const r=run(`kubectl scale deploy web --replicas=${n}`);expect(r.ok).toBe(true);expect(pods(r.state)).toHaveLength(n);expect(pods(r.state).filter(p=>p.status==='Pending')).toHaveLength(Math.max(0,n-12));});
+ it('heals managed pod',()=>{const s=demoCluster(),p=pods(s)[0],r=run(`kubectl delete pod ${p.name}`,'',s);expect(r.diff.removed).toContainEqual(p);expect(r.diff.added.some(x=>x.kind==='Pod')).toBe(true)});
+ it('deletes deployment cascade',()=>expect(pods(run('kubectl delete deploy web').state)).toHaveLength(0));
+ it('exposes endpoints',()=>{const r=run('kubectl expose deploy web --port=80');expect(endpoints(r.state,r.state.objects.find(x=>x.kind==='Service')!)).toHaveLength(1)});
+ it('updates image',()=>{const r=run('kubectl apply -f -',demoManifest.replace('nginx:1.27','nginx:1.28'));expect(pods(r.state)[0].spec.containers[0].image).toBe('nginx:1.28')});
+ it('undo',()=>{const r=run('kubectl apply -f -',demoManifest.replace('nginx:1.27','nginx:1.28'));expect(pods(run('kubectl rollout undo deployment/web','',r.state).state)[0].spec.containers[0].image).toBe('nginx:1.27')});
+ it('rollout status',()=>expect(run('kubectl rollout status deployment/web').text).toContain('successfully'));
+ it('image pull failure',()=>expect(pods(run('kubectl apply -f -',demoManifest.replace('nginx:1.27','bad-image')).state)[0].status).toBe('ImagePullBackOff'));
+ it('crash failure',()=>expect(pods(run('kubectl apply -f -',demoManifest.replace('nginx:1.27','crash')).state)[0].status).toBe('CrashLoopBackOff'));
+ it('suggestion',()=>expect(run('kubectl gte pods').text).toContain('Did you mean'));
+ it('autocomplete',()=>expect(autocomplete('kubectl ge')).toContain('kubectl get'));
+ for(const cmd of ['kubectl get pods','kubectl get po -A','kubectl get nodes','kubectl get namespaces','kubectl get cm','kubectl describe deployment web','kubectl get rs','kubectl get services','kubectl get deploy/web','kubectl get pods -n default'])it(`accepts ${cmd}`,()=>expect(run(cmd).ok).toBe(true));
+ for(const cmd of ['ls','kubectl exec web','kubectl get pods; ls','kubectl get pods | cat','kubectl get pods --watch','kubectl scale deploy web --replicas=21','kubectl scale deploy web --replicas=-1','kubectl scale deploy web --replicas=1.5','kubectl delete ns default','kubectl delete pod missing','kubectl expose deploy web --port=0','kubectl expose deploy web --port=65536','kubectl rollout undo deploy/web','kubectl apply -f /etc/passwd','kubectl logs deployment/web','kubectl get nonsense','kubectl get pods '+ 'x'.repeat(513)])it(`rejects ${cmd.slice(0,70)}`,()=>{const s=demoCluster(),r=run(cmd,'',s);expect(r.ok).toBe(false);expect(r.state).toBe(s);expect(r.diff.added).toHaveLength(0)});
+ for(const y of ['[','kind: Secret','a: 1\na: 2','x'.repeat(16385),demoManifest.replace('app: web','app: other'),demoManifest.replace('nginx:1.27','')])it(`rejects invalid YAML ${y.slice(0,20)}`,()=>expect(run('kubectl apply -f -',y).ok).toBe(false));
+});

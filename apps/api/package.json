@@ -1,0 +1,42 @@
+{
+  "name": "@kube/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "build": "prisma generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "migrate": "prisma migrate deploy",
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@kube/shared": "*",
+    "@prisma/client": "^6.19.0",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "cors": "^2.8.5",
+    "express-rate-limit": "^7.5.0",
+    "pino-http": "^10.5.0",
+    "cookie-parser": "^1.4.7",
+    "bcryptjs": "^3.0.2",
+    "jsonwebtoken": "^9.0.2",
+    "ws": "^8.18.0",
+    "zod": "^3.25.0",
+    "yaml": "^2.8.0",
+    "swagger-ui-express": "^5.0.1",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@types/express": "*",
+    "@types/cors": "*",
+    "@types/cookie-parser": "*",
+    "@types/jsonwebtoken": "*",
+    "@types/ws": "*",
+    "@types/swagger-ui-express": "*",
+    "@types/supertest": "*",
+    "@types/node": "*",
+    "prisma": "^6.19.0",
+    "supertest": "^7.1.0"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "replicasets",
+  "title": "ReplicaSets",
+  "summary": "Maintain a desired number of Pod replicas.",
+  "xp": 100,
+  "steps": [
+    {
+      "type": "explain",
+      "title": "Understand ReplicaSet",
+      "body": "A ReplicaSet maintains a desired number of matching Pods. Its selector must match template labels.",
+      "diagram": true,
+      "diagramText": "ReplicaSet \u2192 matching Pods \u2192 replacement"
+    },
+    {
+      "type": "analogy",
+      "title": "Think of it this way",
+      "body": "A restaurant manager replaces absent workers to maintain staffing."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What maintains replica count?",
+      "options": [
+        "ReplicaSet",
+        "Service",
+        "Namespace"
+      ],
+      "answer": 0,
+      "feedback": "ReplicaSet \u2014 A ReplicaSet maintains a desired number of matching Pods. Its selector must match template labels."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What identifies managed Pods?",
+      "options": [
+        "Port",
+        "Volume",
+        "Label selector"
+      ],
+      "answer": 2,
+      "feedback": "Label selector \u2014 A ReplicaSet maintains a desired number of matching Pods. Its selector must match template labels."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What happens when a managed Pod disappears?",
+      "options": [
+        "Namespace is deleted",
+        "Replacement is created",
+        "Nothing"
+      ],
+      "answer": 1,
+      "feedback": "Replacement is created \u2014 A ReplicaSet maintains a desired number of matching Pods. Its selector must match template labels."
+    },
+    {
+      "type": "fix-yaml",
+      "title": "Repair the ReplicaSet manifest",
+      "starter": "apiVersion: apps/v1\nkind: ReplicaSet\nmetadata:\n  name: training\nspec:\n  replicas: -1\n  selector:\n    matchLabels:\n      app: training\n  template:\n    metadata:\n      labels:\n        app: training\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.27\n",
+      "solution": "apiVersion: apps/v1\nkind: ReplicaSet\nmetadata:\n  name: training\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: training\n  template:\n    metadata:\n      labels:\n        app: training\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.27\n",
+      "hints": [
+        "Inspect the replicas field.",
+        "Use replicas: 3."
+      ]
+    },
+    {
+      "type": "playground",
+      "title": "Try it in the cluster",
+      "goal": "scale",
+      "manifest": "apiVersion: apps/v1\nkind: ReplicaSet\nmetadata:\n  name: training\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: training\n  template:\n    metadata:\n      labels:\n        app: training\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.27\n"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "volumes",
+  "title": "Volumes",
+  "summary": "Attach storage to workloads.",
+  "xp": 100,
+  "steps": [
+    {
+      "type": "explain",
+      "title": "Understand PersistentVolumeClaim",
+      "body": "A PersistentVolume represents storage; a PersistentVolumeClaim requests storage. A Pod mounts a claim to retain data independently of its lifetime.",
+      "diagram": true,
+      "diagramText": "Pod \u2192 PVC \u2192 PV"
+    },
+    {
+      "type": "analogy",
+      "title": "Think of it this way",
+      "body": "A rented locker stays available when its renter changes desks."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What requests storage?",
+      "options": [
+        "PVC",
+        "Service",
+        "Ingress"
+      ],
+      "answer": 0,
+      "feedback": "PVC \u2014 A PersistentVolume represents storage; a PersistentVolumeClaim requests storage. A Pod mounts a claim to retain data independently of its lifetime."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What represents storage?",
+      "options": [
+        "ReplicaSet",
+        "Namespace",
+        "PV"
+      ],
+      "answer": 2,
+      "feedback": "PV \u2014 A PersistentVolume represents storage; a PersistentVolumeClaim requests storage. A Pod mounts a claim to retain data independently of its lifetime."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What survives Pod replacement?",
+      "options": [
+        "Process ID",
+        "Persistent storage",
+        "Container memory"
+      ],
+      "answer": 1,
+      "feedback": "Persistent storage \u2014 A PersistentVolume represents storage; a PersistentVolumeClaim requests storage. A Pod mounts a claim to retain data independently of its lifetime."
+    },
+    {
+      "type": "fix-yaml",
+      "title": "Repair the PersistentVolumeClaim manifest",
+      "starter": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: training\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 0Gi\n",
+      "solution": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: training\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n",
+      "hints": [
+        "Inspect the storage field.",
+        "Use storage: 1Gi."
+      ]
+    },
+    {
+      "type": "playground",
+      "title": "Try it in the cluster",
+      "goal": "volume",
+      "manifest": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: training\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n"
+    }
+  ]
+}

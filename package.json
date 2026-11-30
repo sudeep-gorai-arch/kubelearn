@@ -1,0 +1,21 @@
+{
+  "name": "kubelearn",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @kube/web",
+    "build": "npm run build -w @kube/web",
+    "lint": "npm run lint -w @kube/web",
+    "typecheck": "npm run typecheck -w @kube/web",
+    "format": "prettier --write .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

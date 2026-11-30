@@ -1,0 +1,69 @@
+{
+  "id": "config",
+  "title": "ConfigMaps / Secrets",
+  "summary": "Separate configuration and sensitive values from images.",
+  "xp": 100,
+  "steps": [
+    {
+      "type": "explain",
+      "title": "Understand ConfigMap",
+      "body": "ConfigMaps store non-sensitive configuration. Secrets hold sensitive values; base64 is not encryption. Pods can consume keys as environment variables or files.",
+      "diagram": true,
+      "diagramText": "ConfigMap / Secret \u2192 environment or files \u2192 Pod"
+    },
+    {
+      "type": "analogy",
+      "title": "Think of it this way",
+      "body": "A recipe card holds settings; a locked cabinet holds credentials."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "Where should non-sensitive settings go?",
+      "options": [
+        "ConfigMap",
+        "Ingress",
+        "Node"
+      ],
+      "answer": 0,
+      "feedback": "ConfigMap \u2014 ConfigMaps store non-sensitive configuration. Secrets hold sensitive values; base64 is not encryption. Pods can consume keys as environment variables or files."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "Is base64 encryption?",
+      "options": [
+        "Yes",
+        "Only in YAML",
+        "No"
+      ],
+      "answer": 2,
+      "feedback": "No \u2014 ConfigMaps store non-sensitive configuration. Secrets hold sensitive values; base64 is not encryption. Pods can consume keys as environment variables or files."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "How can a Pod consume a key?",
+      "options": [
+        "Node capacity",
+        "Environment variable",
+        "Replica count"
+      ],
+      "answer": 1,
+      "feedback": "Environment variable \u2014 ConfigMaps store non-sensitive configuration. Secrets hold sensitive values; base64 is not encryption. Pods can consume keys as environment variables or files."
+    },
+    {
+      "type": "fix-yaml",
+      "title": "Repair the ConfigMap manifest",
+      "starter": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: training\ndata:\n  mode: 123\n",
+      "solution": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: training\ndata:\n  mode: production\n",
+      "hints": [
+        "Inspect the mode field.",
+        "Use mode: production."
+      ]
+    },
+    {
+      "type": "playground",
+      "title": "Try it in the cluster",
+      "goal": "config",
+      "manifest": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: training\ndata:\n  mode: production\n"
+    }
+  ]
+}

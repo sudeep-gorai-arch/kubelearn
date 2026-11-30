@@ -1,0 +1,63 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model User {
+ id String @id @default(uuid())
+ email String @unique
+ password String
+ timezone String @default("UTC")
+ optIn Boolean @default(false)
+ progress Progress[]
+ attempts QuizAttempt[]
+ badges UserBadge[]
+ streak Streak?
+ sessions Session[]
+}
+model Session {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ hash String
+ expires DateTime
+}
+model Progress {
+ userId String
+ lessonId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ position Int @default(0)
+ completedAt DateTime?
+ xp Int @default(0)
+ @@id([userId,lessonId])
+}
+model QuizAttempt {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ quizId String
+ correct Boolean
+ createdAt DateTime @default(now())
+ @@index([userId,quizId,correct])
+}
+model Badge {
+ id String @id
+ title String
+ users UserBadge[]
+}
+model UserBadge {
+ userId String
+ badgeId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ badge Badge @relation(fields:[badgeId], references:[id])
+ earnedAt DateTime @default(now())
+ @@id([userId,badgeId])
+}
+model Streak {
+ userId String @id
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ lastDay String
+ count Int
+}

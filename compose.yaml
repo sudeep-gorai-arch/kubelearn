@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    ports:
+      - '3000:3000'
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kube
+      POSTGRES_PASSWORD: kube_local_only
+      POSTGRES_DB: kubelearn
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

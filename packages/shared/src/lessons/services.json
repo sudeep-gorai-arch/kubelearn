@@ -1,0 +1,69 @@
+{
+  "id": "services",
+  "title": "Services",
+  "summary": "Give changing Pods a stable network endpoint.",
+  "xp": 100,
+  "steps": [
+    {
+      "type": "explain",
+      "title": "Understand Service",
+      "body": "A Service provides a stable network endpoint. Selectors identify ready matching Pods; port is the service port and targetPort is the backend port.",
+      "diagram": true,
+      "diagramText": "Client \u2192 Service \u2192 matching Pods"
+    },
+    {
+      "type": "analogy",
+      "title": "Think of it this way",
+      "body": "A reception desk directs calls to available staff."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What provides stable discovery?",
+      "options": [
+        "Service",
+        "ReplicaSet",
+        "Volume"
+      ],
+      "answer": 0,
+      "feedback": "Service \u2014 A Service provides a stable network endpoint. Selectors identify ready matching Pods; port is the service port and targetPort is the backend port."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "What selects backends?",
+      "options": [
+        "Pod age",
+        "Node name",
+        "Labels"
+      ],
+      "answer": 2,
+      "feedback": "Labels \u2014 A Service provides a stable network endpoint. Selectors identify ready matching Pods; port is the service port and targetPort is the backend port."
+    },
+    {
+      "type": "quiz-mcq",
+      "title": "Which field identifies backend port?",
+      "options": [
+        "replicas",
+        "targetPort",
+        "metadata.name"
+      ],
+      "answer": 1,
+      "feedback": "targetPort \u2014 A Service provides a stable network endpoint. Selectors identify ready matching Pods; port is the service port and targetPort is the backend port."
+    },
+    {
+      "type": "fix-yaml",
+      "title": "Repair the Service manifest",
+      "starter": "apiVersion: v1\nkind: Service\nmetadata:\n  name: training\nspec:\n  selector:\n    app: web\n  ports:\n    - port: 0\n      targetPort: 80\n",
+      "solution": "apiVersion: v1\nkind: Service\nmetadata:\n  name: training\nspec:\n  selector:\n    app: web\n  ports:\n    - port: 80\n      targetPort: 80\n",
+      "hints": [
+        "Inspect the port field.",
+        "Use port: 80."
+      ]
+    },
+    {
+      "type": "playground",
+      "title": "Try it in the cluster",
+      "goal": "service",
+      "manifest": "apiVersion: v1\nkind: Service\nmetadata:\n  name: training\nspec:\n  selector:\n    app: web\n  ports:\n    - port: 80\n      targetPort: 80\n"
+    }
+  ]
+}

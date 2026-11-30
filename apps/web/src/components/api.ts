@@ -1,0 +1,3 @@
+export const apiBase=process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000';
+let refreshing:Promise<Response>|undefined;
+export async function api(path:string,body?:unknown,retry=true):Promise<any>{const opts:RequestInit={credentials:'include',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})};const r=await fetch(apiBase+path,opts);if(r.status===401&&retry&&!path.startsWith('/auth/')){refreshing??=fetch(apiBase+'/auth/refresh',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'}).finally(()=>{refreshing=undefined});if((await refreshing).ok)return api(path,body,false)}if(!r.ok)throw Error((await r.json()).error||'Request failed');return r.json()}
