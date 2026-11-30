@@ -365,3 +365,23 @@ p{color:rgb(var(--muted))}
 @keyframes quest-mascot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @media(max-width:900px){.quest-maze .maze-card:focus-within{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.quest-maze .maze-card,.quest-maze .maze-card::before,.quest-maze .maze-node,.quest-maze .maze-card h2,.quest-maze .maze-xp,.quest-maze .maze-card-wrap::after{transition:none!important}.quest-maze .maze-card:hover,.quest-maze .maze-card:focus-within,.quest-maze .maze-card h2,.quest-maze .maze-xp{transform:none!important}.maze-active .maze-node::after,.maze-path-flow,.maze-mascot svg{animation:none!important}.maze-active .maze-node::after{opacity:0}}
+
+/* Header: stable active tab + sliding hover pill. */
+.site-nav-links{isolation:isolate}
+.site-nav-links a{position:relative;isolation:isolate;padding:10px 13px;border-bottom:2px solid transparent;border-radius:999px;transition:color .2s}
+.site-nav-links a[aria-current=page]{color:rgb(var(--accent));border-bottom-color:transparent;font-weight:800}
+.nav-tab-label{position:relative;z-index:1;display:inline-block;transition:transform .2s}
+.nav-selected-pill,.nav-hover-pill{position:absolute;inset:0 0 2px;border-radius:999px;pointer-events:none;z-index:0}
+.nav-selected-pill{background:var(--soft-teal);border:1px solid var(--teal)}
+.nav-hover-pill{background:var(--soft-teal)}
+.site-nav-links a:hover .nav-tab-label{transform:translateY(-1px)}
+.site-nav-links a:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.site-nav-links a.nav-incoming{box-shadow:0 0 0 2px var(--coral),0 0 18px #E76F5133;color:rgb(var(--accent))}
+.login-link[aria-current=page]{outline:2px solid var(--coral);outline-offset:3px}
+.nav-launch-arrow{display:inline-block;transition:transform .2s,opacity .18s}
+.nav-launching .nav-launch-arrow{opacity:0}
+.nav-launching{animation:nav-windup .15s ease both}
+@keyframes nav-windup{0%{transform:scale(1)}55%{transform:scale(.96)}100%{transform:scale(1)}}
+.nav-flight-arrow{position:fixed;display:grid;place-items:center;z-index:1000;pointer-events:none;width:34px;height:34px;border-radius:50%;background:#E76F51;color:#10242C;box-shadow:0 5px 16px #26465345;font-size:21px;font-weight:800;line-height:1;transform:translate(-50%,-50%);will-change:transform,opacity}
+@media(max-width:900px){.site-nav-links{gap:6px}.site-nav-links a{padding:9px 11px}}
+@media(prefers-reduced-motion:reduce){.site-nav-links a,.nav-tab-label,.nav-launch-arrow{transition:none!important}.site-nav-links a:hover .nav-tab-label{transform:none}.nav-launching{animation:none}}
