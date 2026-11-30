@@ -228,3 +228,19 @@ p{color:rgb(var(--muted))}
 .keep-learning .review-action:hover,.home-review .keep-learning button.review-action:hover{background:#F38D72;border-color:#F38D72;transform:translateY(-2px);box-shadow:0 5px 14px #26465320;text-decoration:none}
 .keep-learning .review-action:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.keep-learning .review-action{transition:none;transform:none!important}}
+
+/* Feature card stage: progressive entrance, pointer and keyboard focus. */
+.home-feature-grid .home-feature{position:relative;isolation:isolate;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease,border-color .3s ease,background .3s ease}
+.home-feature-grid .home-feature:nth-child(1){--feature-accent:#2A9D8F;--feature-delay:0ms}
+.home-feature-grid .home-feature:nth-child(2){--feature-accent:#E76F51;--feature-delay:120ms}
+.home-feature-grid .home-feature:nth-child(3){--feature-accent:#264653;--feature-delay:240ms}
+.dark .home-feature-grid .home-feature:nth-child(3){--feature-accent:#69D4C0}
+.home-feature-grid .feature-entered{animation:feature-stage-in .55s cubic-bezier(.22,.8,.25,1) var(--feature-delay) backwards}
+@keyframes feature-stage-in{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.home-feature-grid .feature-top svg{transition:transform .3s cubic-bezier(.2,.8,.2,1),color .3s ease}
+.home-feature-grid .home-feature:focus-within{transform:translateY(-5px);border-color:var(--feature-accent);box-shadow:0 14px 35px #26465326,0 0 0 2px var(--feature-accent)}
+.home-feature-grid .home-feature:focus-within .feature-top svg{transform:scale(1.12);color:var(--feature-accent)}
+@media(hover:hover) and (pointer:fine){.home-feature-grid .home-feature:hover{transform:translateY(-7px);border-color:var(--feature-accent);box-shadow:0 16px 38px #26465326,0 0 0 1px var(--feature-accent)}.home-feature-grid .home-feature:hover .feature-top svg{transform:translateY(-2px) scale(1.12);color:var(--feature-accent)}}
+.dark .home-feature-grid .home-feature:focus-within{box-shadow:0 14px 35px #08171d80,0 0 0 2px var(--feature-accent)}
+@media(max-width:760px){.home-feature-grid .home-feature:nth-child(n){--feature-delay:0ms}}
+@media(prefers-reduced-motion:reduce){.home-feature-grid .feature-entered{animation:none!important}.home-feature-grid .home-feature,.home-feature-grid .feature-top svg{transition:none!important;transform:none!important}}
