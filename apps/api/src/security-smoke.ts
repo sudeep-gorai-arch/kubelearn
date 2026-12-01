@@ -13,6 +13,19 @@ try{
  const second=await b.post('/auth/signup').send(account('second@example.test'));assert.equal(second.status,201);
  const id=first.body.id,other=second.body.id;
  const profile=await a.get('/me');assert.equal(profile.status,200);assert.equal(profile.body.id,id);
+ assert.equal(profile.body.learningMode,'guided');
+ assert.equal((await a.post('/me/learning-mode').send({learningMode:'other'})).status,400);
+ assert.equal((await request(app).post('/me/learning-mode').send({learningMode:'visual'})).status,401);
+ assert.equal((await a.post('/me/learning-mode').send({learningMode:'visual'})).status,200);
+ assert.equal((await b.get('/me')).body.learningMode,'guided');
+ assert.equal((await a.get('/me')).body.learningMode,'visual');
+ assert.equal((await a.post('/progress').send({lessonId:'containers',position:0,complete:true})).status,409);
+ for(const [step,answer] of [[3,1],[4,0],[5,2],[8,{'0':'nginx:1.26','1':'3'}]] as const){
+   const checked=await a.post('/quizzes/containers:'+step+'/submit').send({answer});assert.equal(checked.body.correct,true);
+ }
+ const awards=await Promise.all([0,1].map(()=>a.post('/progress').send({lessonId:'containers',position:0,complete:true})));
+ assert.deepEqual(awards.map(r=>r.body.award).sort((x,y)=>x-y),[0,100]);
+ assert.equal((await a.get('/me')).body.xp,100);
  assert.equal((await a.post('/progress').send({lessonId:'containers',position:1})).status,200);
  assert.equal((await a.post('/me/playground').send({ok:true})).status,200);
  assert.equal((await a.post('/me/challenge').send({challengeId:'image',commands:2,hints:0})).status,200);

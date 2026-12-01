@@ -1,0 +1,2462 @@
+{
+  "containers": {
+    "title": "From image to running process",
+    "nodes": [
+      {
+        "label": "Build host",
+        "shape": "terminal"
+      },
+      {
+        "label": "Registry",
+        "shape": "store"
+      },
+      {
+        "label": "Runtime",
+        "shape": "container"
+      },
+      {
+        "label": "Scheduler",
+        "shape": "control"
+      },
+      {
+        "label": "Worker",
+        "shape": "node"
+      },
+      {
+        "label": "App container",
+        "shape": "container"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Image built",
+        "body": "The build packages the app and its dependencies into immutable image layers.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Layers stored",
+        "body": "The registry holds the image by digest. A tag gives the runtime a convenient name to pull.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Running",
+        "body": "On the worker, the runtime unpacks the image, creates an isolated container and starts its entrypoint.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": null,
+        "status": "Assigned",
+        "body": "The scheduler binds a newly requested Pod to a worker with available capacity.",
+        "action": "schedule"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Scheduled",
+        "body": "The kubelet on the chosen worker asks the runtime to create the Pod containers.",
+        "action": "create"
+      },
+      {
+        "node": 5,
+        "source": 4,
+        "status": "Started",
+        "body": "Inspect the running Pod and the image its container actually started.",
+        "action": "create"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    "command": "kubectl get pods -o wide",
+    "yaml": "image: nginx:1.27"
+  },
+  "architecture": {
+    "title": "Place a Pod on a worker",
+    "nodes": [
+      {
+        "label": "API server",
+        "shape": "gateway"
+      },
+      {
+        "label": "Scheduler",
+        "shape": "control"
+      },
+      {
+        "label": "Kubelet",
+        "shape": "node"
+      },
+      {
+        "label": "etcd",
+        "shape": "store"
+      },
+      {
+        "label": "Worker node",
+        "shape": "node"
+      },
+      {
+        "label": "Container",
+        "shape": "container"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Accepted",
+        "body": "The API server admits the Pod and persists the desired state in etcd.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Bound",
+        "body": "The scheduler watches for unassigned Pods and records a binding to a suitable node.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Started",
+        "body": "The kubelet on that node sees the binding and asks its runtime to start the containers.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Persisted",
+        "body": "The API server writes the desired state to etcd. Controllers observe updates through the API.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 1,
+        "status": "Bound",
+        "body": "The binding names the worker that will run this Pod. Other workers do not start it.",
+        "action": "schedule"
+      },
+      {
+        "node": 5,
+        "source": 2,
+        "status": "Running",
+        "body": "The runtime starts the workload. The kubelet reports its status back to the API server.",
+        "action": "create"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        3,
+        1
+      ],
+      [
+        4,
+        2,
+        5
+      ],
+      [
+        1,
+        4,
+        5
+      ]
+    ],
+    "command": "kubectl get nodes -o wide",
+    "yaml": "kind: Pod"
+  },
+  "kubectl": {
+    "title": "Apply a manifest",
+    "nodes": [
+      {
+        "label": "kubectl",
+        "shape": "terminal"
+      },
+      {
+        "label": "API server",
+        "shape": "gateway"
+      },
+      {
+        "label": "Controller",
+        "shape": "control"
+      },
+      {
+        "label": "ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "Dry run",
+        "shape": "terminal"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Apply",
+        "body": "kubectl reads the YAML and sends an authenticated request to the cluster.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Validated",
+        "body": "The API checks permissions and validates the resource before storing the intended configuration.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Reconciling",
+        "body": "A controller observes the saved Deployment and starts bringing the workload into line with its spec.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Created",
+        "body": "The Deployment controller creates a ReplicaSet using the accepted Pod template.",
+        "action": "reconcile"
+      },
+      {
+        "node": 4,
+        "source": 0,
+        "status": "Preview",
+        "body": "Server-side dry run performs admission and validation without storing the proposed object.",
+        "action": "observe"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        0
+      ]
+    ],
+    "command": "kubectl diff -f web.yaml",
+    "yaml": "apiVersion: apps/v1\nkind: Deployment"
+  },
+  "pods": {
+    "title": "Bring a Pod to life",
+    "nodes": [
+      {
+        "label": "Pod spec",
+        "shape": "terminal"
+      },
+      {
+        "label": "Worker",
+        "shape": "node"
+      },
+      {
+        "label": "Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "App container",
+        "shape": "container"
+      },
+      {
+        "label": "Sidecar",
+        "shape": "container"
+      },
+      {
+        "label": "ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "Replacement Pod",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Pending",
+        "body": "The spec describes the containers and volumes that must run together.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Assigned",
+        "body": "After scheduling, the kubelet prepares volumes and the Pod network sandbox on the selected node.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Running",
+        "body": "The containers start on the same node and share one network namespace. A readiness check can still be pending.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Listening",
+        "body": "The application listens inside the Pod network namespace and shares its IP with the sidecar.",
+        "action": "create"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Local connection",
+        "body": "The sidecar can reach the application through localhost. Only explicitly mounted volumes are shared.",
+        "action": "traffic"
+      },
+      {
+        "node": 5,
+        "source": 2,
+        "status": "Replica missing",
+        "body": "A managed Pod is lost. Its ReplicaSet observes fewer matching Pods than desired.",
+        "action": "fail"
+      },
+      {
+        "node": 6,
+        "source": 5,
+        "status": "New identity",
+        "body": "The controller creates another Pod with a new UID. The original Pod does not move to another worker.",
+        "action": "recover"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "command": "kubectl describe pod web",
+    "yaml": "spec:\n  containers:\n    - name: web\n      image: nginx:1.27"
+  },
+  "replicasets": {
+    "title": "Replace a missing replica",
+    "nodes": [
+      {
+        "label": "Pod set",
+        "shape": "pod"
+      },
+      {
+        "label": "ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "New Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "API server",
+        "shape": "gateway"
+      },
+      {
+        "label": "Worker",
+        "shape": "node"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "1 of 2",
+        "body": "A Pod disappears. The remaining matching Pod leaves the set one replica short.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Create one",
+        "body": "The controller compares the matching Pods with spec.replicas and requests one replacement.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "2 of 2",
+        "body": "A worker starts the new Pod. The desired count is restored once the replacement exists.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Create requested",
+        "body": "The controller asks the API server to create a Pod from its template.",
+        "action": "create"
+      },
+      {
+        "node": 4,
+        "source": 2,
+        "status": "Capacity used",
+        "body": "The new Pod occupies a slot on an eligible worker once the scheduler binds it.",
+        "action": "schedule"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "command": "kubectl get rs,pods",
+    "yaml": "spec:\n  replicas: 2"
+  },
+  "deployments": {
+    "title": "Roll out a new image",
+    "nodes": [
+      {
+        "label": "Deployment",
+        "shape": "control"
+      },
+      {
+        "label": "New ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "New Pods",
+        "shape": "pod"
+      },
+      {
+        "label": "Old ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "Readiness",
+        "shape": "gateway"
+      },
+      {
+        "label": "Previous revision",
+        "shape": "control"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Revision 2",
+        "body": "Changing the image in the Pod template starts a new revision.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Scale up",
+        "body": "The controller scales the new ReplicaSet within the rollout surge and availability limits.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Ready",
+        "body": "As replacements become available, the Deployment scales down the old ReplicaSet.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Scale down",
+        "body": "The Deployment reduces the old revision as the new revision becomes available.",
+        "action": "scale"
+      },
+      {
+        "node": 4,
+        "source": 2,
+        "status": "Traffic admitted",
+        "body": "Ready endpoints can serve new requests while old Pods terminate.",
+        "action": "traffic"
+      },
+      {
+        "node": 5,
+        "source": 0,
+        "status": "Rollback",
+        "body": "Undo restores a previous Pod template. The controller rolls that template out again.",
+        "action": "recover"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        5
+      ]
+    ],
+    "command": "kubectl rollout status deployment/web",
+    "yaml": "spec:\n  strategy:\n    type: RollingUpdate"
+  },
+  "services": {
+    "title": "Follow a Service connection",
+    "nodes": [
+      {
+        "label": "Client Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Service VIP",
+        "shape": "gateway"
+      },
+      {
+        "label": "Backend Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "EndpointSlice",
+        "shape": "store"
+      },
+      {
+        "label": "Node proxy",
+        "shape": "gateway"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Connect",
+        "body": "The client opens a connection to the Service address and port.",
+        "action": "traffic"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Forward",
+        "body": "Cluster networking uses the Service rules and its ready endpoints to select a backend.",
+        "action": "traffic"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Receive",
+        "body": "The chosen Pod receives the traffic on targetPort. Other connections may select a different endpoint.",
+        "action": "traffic"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Ready endpoint",
+        "body": "The EndpointSlice controller publishes backend addresses and readiness for Pods matching the Service.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Rules updated",
+        "body": "The node dataplane uses endpoint information to select a backend for a new connection.",
+        "action": "reconcile"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        2
+      ]
+    ],
+    "command": "kubectl get endpointslices -l kubernetes.io/service-name=web",
+    "yaml": "spec:\n  selector:\n    app: web"
+  },
+  "config": {
+    "title": "Inject a configuration value",
+    "nodes": [
+      {
+        "label": "ConfigMap",
+        "shape": "store"
+      },
+      {
+        "label": "Pod spec",
+        "shape": "terminal"
+      },
+      {
+        "label": "Container",
+        "shape": "container"
+      },
+      {
+        "label": "Secret",
+        "shape": "store"
+      },
+      {
+        "label": "Mounted file",
+        "shape": "store"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "mode: prod",
+        "body": "The ConfigMap stores the non-secret setting under the key mode.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Reference",
+        "body": "An environment entry refers to this ConfigMap and key in the same namespace.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "MODE=prod",
+        "body": "At startup the kubelet supplies the value. Changing the ConfigMap later requires a new container to refresh this environment variable.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Key reference",
+        "body": "A Secret can supply a separate credential through a key reference. Keep the value out of the manifest.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 0,
+        "status": "Projected",
+        "body": "A normal projected ConfigMap volume eventually receives updates. Environment variables are read at container startup.",
+        "action": "reconcile"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "command": "kubectl describe configmap settings",
+    "yaml": "valueFrom:\n  configMapKeyRef: {name: settings, key: mode}"
+  },
+  "volumes": {
+    "title": "Mount persistent storage",
+    "nodes": [
+      {
+        "label": "Claim",
+        "shape": "terminal"
+      },
+      {
+        "label": "Volume",
+        "shape": "store"
+      },
+      {
+        "label": "Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Container",
+        "shape": "container"
+      },
+      {
+        "label": "Replacement Pod",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Request 2 Gi",
+        "body": "A PersistentVolumeClaim requests capacity and access modes for the application.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Bound",
+        "body": "A suitable PersistentVolume binds to the claim and represents its backing storage.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Mounted",
+        "body": "The kubelet mounts the claimed volume into the container. Data can outlive a replacement Pod.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "File written",
+        "body": "A write under the volume mount goes to the backing storage. Writes elsewhere may be ephemeral.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 0,
+        "status": "Data retained",
+        "body": "A replacement Pod can mount the same claim subject to access mode and attachment constraints.",
+        "action": "recover"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "command": "kubectl get pvc,pv",
+    "yaml": "resources:\n  requests:\n    storage: 2Gi"
+  },
+  "namespaces": {
+    "title": "Address a namespaced workload",
+    "nodes": [
+      {
+        "label": "kubectl",
+        "shape": "terminal"
+      },
+      {
+        "label": "API server",
+        "shape": "gateway"
+      },
+      {
+        "label": "Deployment",
+        "shape": "workload"
+      },
+      {
+        "label": "Quota",
+        "shape": "control"
+      },
+      {
+        "label": "Pod in training",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "-n training",
+        "body": "The namespace flag selects training for the Deployment request.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Scope checked",
+        "body": "The API checks access in training and stores the namespaced object.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "training/web",
+        "body": "The Deployment named web can coexist with another web in default. Namespaces alone do not isolate network traffic.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Admission check",
+        "body": "A namespace quota may reject a new workload that would exceed the allowed resource usage.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": 2,
+        "status": "Scoped",
+        "body": "The workload controller creates namespaced children in training. The same name in default refers to another object.",
+        "action": "create"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "command": "kubectl get deployment -n training",
+    "yaml": "metadata:\n  name: web\n  namespace: training"
+  },
+  "ingress": {
+    "title": "Route an external request",
+    "nodes": [
+      {
+        "label": "Browser",
+        "shape": "terminal"
+      },
+      {
+        "label": "Ingress controller",
+        "shape": "gateway"
+      },
+      {
+        "label": "Backend Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "DNS record",
+        "shape": "store"
+      },
+      {
+        "label": "Load balancer",
+        "shape": "gateway"
+      },
+      {
+        "label": "Service backend",
+        "shape": "gateway"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "GET /web",
+        "body": "The browser sends a request with a hostname and path to the ingress address.",
+        "action": "traffic"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Rule matched",
+        "body": "The controller matches the host and path and selects the Service backend configured in the Ingress.",
+        "action": "traffic"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "HTTP 200",
+        "body": "A ready endpoint for that Service handles the request. An unmatched path may reach the default backend.",
+        "action": "traffic"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Address resolved",
+        "body": "The hostname resolves to the ingress entry point before the client opens the connection.",
+        "action": "traffic"
+      },
+      {
+        "node": 4,
+        "source": 0,
+        "status": "Forwarded",
+        "body": "In this example a load balancer forwards the client connection to the ingress controller.",
+        "action": "traffic"
+      },
+      {
+        "node": 5,
+        "source": 1,
+        "status": "Backend selected",
+        "body": "The rule names a Service and port. Controllers may route directly to the discovered endpoint addresses.",
+        "action": "traffic"
+      },
+      {
+        "node": 1,
+        "source": 4,
+        "status": "Host matched",
+        "body": "The load balancer delivers the request to the controller. The controller matches its host and path against the configured rules.",
+        "action": "traffic"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4,
+        6,
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl describe ingress web",
+    "yaml": "backend:\n  service:\n    name: web\n    port: {number: 80}"
+  },
+  "labels": {
+    "title": "Discover matching endpoints",
+    "nodes": [
+      {
+        "label": "Pod labels",
+        "shape": "pod"
+      },
+      {
+        "label": "Service selector",
+        "shape": "gateway"
+      },
+      {
+        "label": "EndpointSlice",
+        "shape": "store"
+      },
+      {
+        "label": "Other Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Service VIP",
+        "shape": "gateway"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "app=web",
+        "body": "The web Pods advertise a key-value label in their metadata.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "app=web",
+        "body": "The Service selector identifies matching Pods within its namespace.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Ready address",
+        "body": "The EndpointSlice controller records matching endpoints and their readiness for traffic routing.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Excluded",
+        "body": "A Pod with app=batch does not enter the web backend set, even if it is Running.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": 2,
+        "status": "Route installed",
+        "body": "Ready matching endpoints become candidate backends in the node dataplane.",
+        "action": "traffic"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "command": "kubectl get pods -l app=web --show-labels",
+    "yaml": "selector:\n  app: web"
+  },
+  "probes": {
+    "title": "Admit traffic after startup",
+    "nodes": [
+      {
+        "label": "Container",
+        "shape": "container"
+      },
+      {
+        "label": "Kubelet",
+        "shape": "node"
+      },
+      {
+        "label": "Endpoint",
+        "shape": "gateway"
+      },
+      {
+        "label": "Terminating Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "App process",
+        "shape": "container"
+      },
+      {
+        "label": "Restart",
+        "shape": "container"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Starting",
+        "body": "The process is running but still loading its data. Its startup probe has not passed.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Check ready",
+        "body": "Once startup succeeds, readiness and liveness probes take effect. A failed readiness check keeps the container running.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Ready",
+        "body": "When readiness succeeds, the endpoint becomes eligible for ordinary Service traffic.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Draining",
+        "body": "The terminating endpoint normally stops receiving new traffic while the application drains existing work.",
+        "action": "reconcile"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "SIGTERM",
+        "body": "Termination normally sends TERM after any preStop hook; remaining processes are killed at grace expiry.",
+        "action": "observe"
+      },
+      {
+        "node": 5,
+        "source": 1,
+        "status": "Restarted",
+        "body": "Repeated liveness failures trigger a container restart according to the Pod restart policy.",
+        "action": "recover"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        1,
+        5
+      ]
+    ],
+    "command": "kubectl describe pod web",
+    "yaml": "readinessProbe:\n  httpGet: {path: /ready, port: 8080}"
+  },
+  "jobs": {
+    "title": "Finish a batch of work",
+    "nodes": [
+      {
+        "label": "Job",
+        "shape": "control"
+      },
+      {
+        "label": "Task Pods",
+        "shape": "pod"
+      },
+      {
+        "label": "Job status",
+        "shape": "terminal"
+      },
+      {
+        "label": "CronJob",
+        "shape": "control"
+      },
+      {
+        "label": "Scheduled Job",
+        "shape": "control"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "3 completions",
+        "body": "This Job needs three successful completions and permits two active Pods at a time.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "2 active",
+        "body": "The Job controller launches the first two tasks. As slots open, it starts the remaining work.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Complete",
+        "body": "After three successful completions the Job records success. Failed attempts may be retried within the backoff limit.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": null,
+        "status": "Schedule",
+        "body": "A CronJob defines a recurring schedule and a template for the Jobs it creates.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Created",
+        "body": "At a scheduled time the controller creates a Job, subject to its concurrency and deadline policies.",
+        "action": "create"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        0,
+        2
+      ]
+    ],
+    "command": "kubectl get jobs,pods",
+    "yaml": "spec:\n  completions: 3\n  parallelism: 2"
+  },
+  "stateful-daemon": {
+    "title": "Give each replica a stable identity",
+    "nodes": [
+      {
+        "label": "StatefulSet",
+        "shape": "control"
+      },
+      {
+        "label": "Pod db-0",
+        "shape": "pod"
+      },
+      {
+        "label": "Volume db-0",
+        "shape": "store"
+      },
+      {
+        "label": "DaemonSet",
+        "shape": "control"
+      },
+      {
+        "label": "Node agent",
+        "shape": "pod"
+      },
+      {
+        "label": "Headless Service",
+        "shape": "gateway"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "db replicas",
+        "body": "A StatefulSet assigns each replica an ordinal, unlike a DaemonSet that places a Pod on each eligible node.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Ordinal 0",
+        "body": "If db-0 is replaced, its successor reuses that identity and its associated claim.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Reattached",
+        "body": "A volume claim template gives this ordinal persistent storage independent of any one Pod instance.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": null,
+        "status": "Per eligible node",
+        "body": "A DaemonSet follows eligible nodes instead of maintaining a numbered replica count.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Placed",
+        "body": "When another eligible node joins, the DaemonSet creates an agent Pod targeted to that node.",
+        "action": "schedule"
+      },
+      {
+        "node": 5,
+        "source": 1,
+        "status": "Stable DNS",
+        "body": "A headless Service supplies stable network names for the StatefulSet identities.",
+        "action": "bind"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        1,
+        5
+      ]
+    ],
+    "command": "kubectl get pods -o wide",
+    "yaml": "spec:\n  serviceName: db\n  replicas: 2"
+  },
+  "resources": {
+    "title": "Fit a workload onto a node",
+    "nodes": [
+      {
+        "label": "Pod spec",
+        "shape": "terminal"
+      },
+      {
+        "label": "Scheduler",
+        "shape": "control"
+      },
+      {
+        "label": "Container",
+        "shape": "container"
+      },
+      {
+        "label": "LimitRange",
+        "shape": "control"
+      },
+      {
+        "label": "ResourceQuota",
+        "shape": "control"
+      },
+      {
+        "label": "Memory pressure",
+        "shape": "node"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "256 Mi request",
+        "body": "This Pod requests 256 Mi of memory and sets a 512 Mi limit.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "384 Mi free",
+        "body": "The scheduler accounts for requests. A node with 384 Mi of unreserved allocatable memory can fit this request.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "320 Mi used",
+        "body": "The process can use more than its request. Exceeding the memory limit can trigger an OOM kill.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": null,
+        "status": "Defaults checked",
+        "body": "Admission can default missing requests or limits and enforce namespace constraints.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Quota checked",
+        "body": "The API can reject a request that exceeds aggregate namespace quota before any scheduling attempt.",
+        "action": "observe"
+      },
+      {
+        "node": 5,
+        "source": 2,
+        "status": "OOM risk",
+        "body": "A container exceeding its memory limit can be OOM killed. Inspect its previous termination reason and events.",
+        "action": "fail"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl describe pod web",
+    "yaml": "resources:\n  requests: {memory: 256Mi}\n  limits: {memory: 512Mi}"
+  },
+  "scheduling": {
+    "title": "Choose an eligible node",
+    "nodes": [
+      {
+        "label": "Pod spec",
+        "shape": "terminal"
+      },
+      {
+        "label": "Scheduler",
+        "shape": "control"
+      },
+      {
+        "label": "Batch node",
+        "shape": "node"
+      },
+      {
+        "label": "Cordon",
+        "shape": "node"
+      },
+      {
+        "label": "Eviction API",
+        "shape": "gateway"
+      },
+      {
+        "label": "Pending Pod",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "pool=batch",
+        "body": "The Pod selects the batch pool and tolerates its dedicated taint.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Filter + score",
+        "body": "The scheduler filters by constraints and available resources, then scores the eligible nodes.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Bound",
+        "body": "The winning node receives the Pod binding. A toleration permits placement but does not force it.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": null,
+        "status": "Unschedulable",
+        "body": "Cordoning blocks ordinary new placements while existing Pods keep running.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Budget checked",
+        "body": "During a drain, a voluntary eviction may wait for a disruption budget.",
+        "action": "reconcile"
+      },
+      {
+        "node": 5,
+        "source": 1,
+        "status": "No eligible node",
+        "body": "Without a node satisfying selectors, taints and resource requests, the Pod remains unbound.",
+        "action": "fail"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        1
+      ]
+    ],
+    "command": "kubectl describe pod pending-web",
+    "yaml": "nodeSelector:\n  pool: batch"
+  },
+  "dns-network": {
+    "title": "Resolve a Service before connecting",
+    "nodes": [
+      {
+        "label": "Client Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "CoreDNS",
+        "shape": "control"
+      },
+      {
+        "label": "Service VIP",
+        "shape": "gateway"
+      },
+      {
+        "label": "Node dataplane",
+        "shape": "gateway"
+      },
+      {
+        "label": "Backend Pod",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "DNS query",
+        "body": "The client resolves web.training using its cluster DNS search configuration.",
+        "action": "traffic"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "VIP returned",
+        "body": "For this ClusterIP Service, DNS returns its virtual IP to the client.",
+        "action": "traffic"
+      },
+      {
+        "node": 2,
+        "source": 0,
+        "status": "New connection",
+        "body": "The client opens a separate connection to the VIP. Cluster networking then forwards it to an eligible endpoint.",
+        "action": "traffic"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Endpoint selected",
+        "body": "Once name resolution succeeds, the new connection is forwarded using Service routing rules.",
+        "action": "traffic"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Delivered",
+        "body": "The destination port must match a listening process; a DNS answer alone cannot guarantee a working application.",
+        "action": "traffic"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        1,
+        2,
+        4
+      ]
+    ],
+    "command": "kubectl get svc,endpointslices -n training",
+    "yaml": "kind: Service\nspec:\n  type: ClusterIP"
+  },
+  "network-policy": {
+    "title": "Check both ends of a flow",
+    "nodes": [
+      {
+        "label": "Client Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Egress policy",
+        "shape": "gateway"
+      },
+      {
+        "label": "API Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Network plugin",
+        "shape": "gateway"
+      },
+      {
+        "label": "Ingress rule",
+        "shape": "gateway"
+      },
+      {
+        "label": "Denied peer",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "TCP 8080",
+        "body": "The client attempts a TCP connection to the API Pod on port 8080.",
+        "action": "traffic"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Outbound allowed",
+        "body": "For an egress-isolated client, a matching rule must allow this destination and port.",
+        "action": "traffic"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Ingress allowed",
+        "body": "The ingress-isolated API Pod also needs a matching inbound rule. With both rules and an enforcing network plugin, the flow is allowed.",
+        "action": "traffic"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Enforced",
+        "body": "A policy-aware CNI programs dataplane rules. Creating a policy alone cannot enforce traffic in an unsupported plugin.",
+        "action": "reconcile"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Port matched",
+        "body": "At the destination the union of applicable ingress allows must admit the peer and port.",
+        "action": "traffic"
+      },
+      {
+        "node": 5,
+        "source": 4,
+        "status": "Blocked",
+        "body": "An isolated destination drops a connection from a peer outside every matching allow rule.",
+        "action": "fail"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl describe networkpolicy allow-api",
+    "yaml": "policyTypes: [Ingress, Egress]"
+  },
+  "rbac": {
+    "title": "Authorize a read in training",
+    "nodes": [
+      {
+        "label": "ServiceAccount",
+        "shape": "terminal"
+      },
+      {
+        "label": "RoleBinding",
+        "shape": "control"
+      },
+      {
+        "label": "API server",
+        "shape": "gateway"
+      },
+      {
+        "label": "Role",
+        "shape": "store"
+      },
+      {
+        "label": "Namespace",
+        "shape": "control"
+      },
+      {
+        "label": "Access review",
+        "shape": "gateway"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "List Pods",
+        "body": "The workload authenticates as its service account and asks to list Pods in training.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Subject matched",
+        "body": "A RoleBinding in training links this identity to a Role granting list on Pods.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Allowed",
+        "body": "RBAC authorizes this request. Deleting Pods would require a separate matching permission.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Verb matched",
+        "body": "The referenced Role grants list on Pods. A grant on one verb does not imply a grant on another.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Scope applied",
+        "body": "A RoleBinding grants access only within its namespace, even when it refers to a ClusterRole.",
+        "action": "observe"
+      },
+      {
+        "node": 5,
+        "source": null,
+        "status": "Can I list?",
+        "body": "A SelfSubjectAccessReview checks the effective permission of the requesting identity.",
+        "action": "observe"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl auth can-i list pods -n training",
+    "yaml": "rules:\n  - apiGroups: [\"\"]\n    resources: [pods]\n    verbs: [get, list]"
+  },
+  "security": {
+    "title": "Start a restricted workload",
+    "nodes": [
+      {
+        "label": "Pod spec",
+        "shape": "terminal"
+      },
+      {
+        "label": "Admission",
+        "shape": "gateway"
+      },
+      {
+        "label": "Runtime",
+        "shape": "container"
+      },
+      {
+        "label": "Secret",
+        "shape": "store"
+      },
+      {
+        "label": "Image digest",
+        "shape": "store"
+      },
+      {
+        "label": "Security context",
+        "shape": "control"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Non-root",
+        "body": "The security context requires a non-root user and disables privilege escalation.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Policy check",
+        "body": "Where restricted policy is enforced, admission checks the full Pod security settings before persistence.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Constrained",
+        "body": "The runtime applies the admitted security context when it starts the process.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Scoped",
+        "body": "A mounted Secret is readable by the container to which it is exposed. Limit both API and workload access.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": null,
+        "status": "Pinned content",
+        "body": "A digest selects immutable image content. Signature verification needs a separate verification policy.",
+        "action": "observe"
+      },
+      {
+        "node": 5,
+        "source": 1,
+        "status": "Restrictions checked",
+        "body": "Inspect capabilities, seccomp, user identity and privilege settings together when reviewing the workload.",
+        "action": "observe"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl describe pod web",
+    "yaml": "securityContext:\n  runAsNonRoot: true\n  allowPrivilegeEscalation: false"
+  },
+  "autoscaling": {
+    "title": "Scale from two replicas to four",
+    "nodes": [
+      {
+        "label": "Metrics API",
+        "shape": "store"
+      },
+      {
+        "label": "HPA",
+        "shape": "control"
+      },
+      {
+        "label": "Deployment",
+        "shape": "workload"
+      },
+      {
+        "label": "ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "New Pods",
+        "shape": "pod"
+      },
+      {
+        "label": "Stabilization",
+        "shape": "control"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "90% CPU",
+        "body": "Two replicas each average 90% CPU utilization relative to their CPU requests.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Target 50%",
+        "body": "With complete metrics and no limiting behavior, ceil(2 × 90 / 50) gives four desired replicas.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "4 desired",
+        "body": "The HPA updates the scale target. The Deployment and ReplicaSet then reconcile the additional Pods.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Scale up",
+        "body": "The workload controller turns the new scale target into additional desired replicas.",
+        "action": "scale"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Scheduled",
+        "body": "Extra Pods may wait for capacity. HPA changes a replica count; it cannot create worker nodes.",
+        "action": "schedule"
+      },
+      {
+        "node": 5,
+        "source": 1,
+        "status": "Window checked",
+        "body": "Stabilization windows and scaling policies can delay changes when measurements fluctuate.",
+        "action": "observe"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        1
+      ]
+    ],
+    "command": "kubectl describe hpa web",
+    "yaml": "scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}"
+  },
+  "storage-advanced": {
+    "title": "Provision in the right zone",
+    "nodes": [
+      {
+        "label": "PVC",
+        "shape": "terminal"
+      },
+      {
+        "label": "Scheduler",
+        "shape": "control"
+      },
+      {
+        "label": "CSI volume",
+        "shape": "store"
+      },
+      {
+        "label": "Volume mount",
+        "shape": "node"
+      },
+      {
+        "label": "Snapshot",
+        "shape": "store"
+      },
+      {
+        "label": "StorageClass",
+        "shape": "store"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Pending",
+        "body": "The claim selects a StorageClass configured with WaitForFirstConsumer.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Zone chosen",
+        "body": "A consuming Pod gives the scheduler enough information to choose a compatible node and topology.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Provisioned",
+        "body": "The provisioner creates storage in a compatible zone so the volume can bind and mount on that node.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 2,
+        "status": "Attached",
+        "body": "The node plugin stages or mounts the volume according to its access mode and topology.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 2,
+        "status": "Recovery point",
+        "body": "With snapshot support a VolumeSnapshot records a point-in-time copy. Restore testing establishes whether data can be recovered.",
+        "action": "recover"
+      },
+      {
+        "node": 5,
+        "source": 0,
+        "status": "Provisioner chosen",
+        "body": "Inspect the storage class, binding mode and claim events when a claim stays pending.",
+        "action": "observe"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl describe pvc data",
+    "yaml": "volumeBindingMode: WaitForFirstConsumer"
+  },
+  "troubleshooting": {
+    "title": "Recover from an image pull error",
+    "nodes": [
+      {
+        "label": "Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Events",
+        "shape": "terminal"
+      },
+      {
+        "label": "Deployment",
+        "shape": "control"
+      },
+      {
+        "label": "Logs",
+        "shape": "terminal"
+      },
+      {
+        "label": "Metrics",
+        "shape": "store"
+      },
+      {
+        "label": "Ready Pod",
+        "shape": "pod"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Pull backoff",
+        "body": "The container cannot start because the image reference points to a missing tag.",
+        "action": "create"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Inspect tag",
+        "body": "The Pod events reveal the failed image pull. Check the image name and tag in the workload template.",
+        "action": "create"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Corrected",
+        "body": "Update the template to a valid image. The replacement Pod can pull it, start and pass readiness checks.",
+        "action": "create"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Process output",
+        "body": "If the process started, inspect its current or previous logs. Image pull failures occur before application logs exist.",
+        "action": "observe"
+      },
+      {
+        "node": 4,
+        "source": null,
+        "status": "Correlated",
+        "body": "Correlate events with resource use, error rates and request traces to narrow the failure domain.",
+        "action": "observe"
+      },
+      {
+        "node": 5,
+        "source": 2,
+        "status": "Restored",
+        "body": "Verify a replacement Pod becomes Ready and that the application responds through its Service.",
+        "action": "recover"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        1,
+        2,
+        5
+      ]
+    ],
+    "command": "kubectl describe pod web",
+    "yaml": "containers:\n  - {name: web, image: nginx:1.27}"
+  },
+  "helm-kustomize": {
+    "title": "Render the production replica count",
+    "nodes": [
+      {
+        "label": "Base config",
+        "shape": "store"
+      },
+      {
+        "label": "Renderer",
+        "shape": "terminal"
+      },
+      {
+        "label": "Manifest",
+        "shape": "terminal"
+      },
+      {
+        "label": "Overlay",
+        "shape": "store"
+      },
+      {
+        "label": "Kustomize",
+        "shape": "terminal"
+      },
+      {
+        "label": "Diff",
+        "shape": "terminal"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "replicas: 1",
+        "body": "The shared workload definition starts with a single replica.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Override: 3",
+        "body": "A Kustomize overlay patches the base. In Helm, a chart template can read a corresponding values override.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "replicas: 3",
+        "body": "Inspect the final Deployment before applying it. The API server receives ordinary Kubernetes resources.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Patch selected",
+        "body": "The Kustomize overlay references a base and applies production-specific changes.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Composed",
+        "body": "Kustomize composes resources locally and produces ordinary Kubernetes manifests.",
+        "action": "create"
+      },
+      {
+        "node": 5,
+        "source": null,
+        "status": "Review",
+        "body": "Compare rendered resources with the intended configuration before submitting anything to the API.",
+        "action": "observe"
+      }
+    ],
+    "chapters": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl kustomize overlays/prod",
+    "yaml": "replicas:\n  - {name: web, count: 3}"
+  },
+  "cluster-admin": {
+    "title": "Make room for node maintenance",
+    "nodes": [
+      {
+        "label": "Worker node",
+        "shape": "node"
+      },
+      {
+        "label": "Eviction API",
+        "shape": "gateway"
+      },
+      {
+        "label": "Other worker",
+        "shape": "node"
+      },
+      {
+        "label": "API endpoint",
+        "shape": "gateway"
+      },
+      {
+        "label": "Kubelet",
+        "shape": "node"
+      },
+      {
+        "label": "etcd snapshot",
+        "shape": "store"
+      },
+      {
+        "label": "Recovery check",
+        "shape": "terminal"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Cordoned",
+        "body": "Cordon marks the node unschedulable for ordinary new Pods. Existing Pods keep running.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Budget checked",
+        "body": "Drain requests eligible evictions. A PodDisruptionBudget can delay a voluntary eviction.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Replacement",
+        "body": "The workload controller replaces an evicted replica. The scheduler can place it on another eligible node with capacity.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": null,
+        "status": "Bootstrap",
+        "body": "A new worker authenticates during bootstrap and registers its node identity through the API.",
+        "action": "bind"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Ready",
+        "body": "The kubelet reports node status and renews its lease so the control plane can track availability.",
+        "action": "observe"
+      },
+      {
+        "node": 5,
+        "source": 3,
+        "status": "Backup",
+        "body": "An etcd snapshot captures cluster metadata. Application volume data requires separate backups.",
+        "action": "observe"
+      },
+      {
+        "node": 6,
+        "source": 5,
+        "status": "Verified",
+        "body": "A recovery drill must verify both restored control-plane objects and application data.",
+        "action": "recover"
+      }
+    ],
+    "chapters": [
+      [
+        3,
+        4
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        0,
+        2,
+        4
+      ]
+    ],
+    "command": "kubectl get nodes -o wide",
+    "yaml": "apiVersion: policy/v1\nkind: PodDisruptionBudget"
+  },
+  "operators-gitops": {
+    "title": "Reconcile declared state",
+    "nodes": [
+      {
+        "label": "Git repository",
+        "shape": "store"
+      },
+      {
+        "label": "GitOps agent",
+        "shape": "control"
+      },
+      {
+        "label": "Operator",
+        "shape": "control"
+      },
+      {
+        "label": "CRD",
+        "shape": "store"
+      },
+      {
+        "label": "Custom resource",
+        "shape": "terminal"
+      },
+      {
+        "label": "Status",
+        "shape": "store"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Commit: 3",
+        "body": "A reviewed change declares three instances in the desired configuration.",
+        "action": "reconcile"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Synced",
+        "body": "The agent observes the commit and applies the declared custom resource to the cluster.",
+        "action": "reconcile"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Converged",
+        "body": "The operator watches the resource and reconciles its managed workloads toward three instances.",
+        "action": "reconcile"
+      },
+      {
+        "node": 3,
+        "source": 1,
+        "status": "Schema registered",
+        "body": "A CRD publishes a new resource type and schema in the Kubernetes API.",
+        "action": "create"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Desired spec",
+        "body": "The custom resource declares an instance. A controller supplies the operational behavior.",
+        "action": "create"
+      },
+      {
+        "node": 5,
+        "source": 2,
+        "status": "Conditions",
+        "body": "Inspect observed generation and conditions to determine whether the controller has processed the latest spec.",
+        "action": "reconcile"
+      }
+    ],
+    "chapters": [
+      [
+        3,
+        4,
+        2
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "command": "kubectl get crd",
+    "yaml": "apiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition"
+  },
+  "capstone": {
+    "title": "Restore a broken Service route",
+    "nodes": [
+      {
+        "label": "Client",
+        "shape": "terminal"
+      },
+      {
+        "label": "Service",
+        "shape": "gateway"
+      },
+      {
+        "label": "Web Pod",
+        "shape": "pod"
+      },
+      {
+        "label": "Deployment",
+        "shape": "control"
+      },
+      {
+        "label": "ReplicaSet",
+        "shape": "control"
+      },
+      {
+        "label": "Worker",
+        "shape": "node"
+      },
+      {
+        "label": "EndpointSlice",
+        "shape": "store"
+      },
+      {
+        "label": "Route check",
+        "shape": "terminal"
+      }
+    ],
+    "events": [
+      {
+        "node": 0,
+        "source": null,
+        "status": "Connect",
+        "body": "The client resolves the web Service, but a connection cannot yet reach a healthy backend.",
+        "action": "traffic"
+      },
+      {
+        "node": 1,
+        "source": 0,
+        "status": "Fix selector",
+        "body": "Compare the selector with the ready Pods. Correct the mismatched label to populate the Service endpoints.",
+        "action": "traffic"
+      },
+      {
+        "node": 2,
+        "source": 1,
+        "status": "Request served",
+        "body": "A new connection can reach a ready web Pod. Verify both endpoint discovery and application response.",
+        "action": "traffic"
+      },
+      {
+        "node": 3,
+        "source": 0,
+        "status": "Desired replicas",
+        "body": "Declare the workload image, its replicas and a readiness check before routing client traffic.",
+        "action": "create"
+      },
+      {
+        "node": 4,
+        "source": 3,
+        "status": "Reconciled",
+        "body": "The ReplicaSet creates the Pods needed to match the target count.",
+        "action": "reconcile"
+      },
+      {
+        "node": 5,
+        "source": 4,
+        "status": "Bound",
+        "body": "The scheduler chooses a worker and the kubelet starts the container.",
+        "action": "schedule"
+      },
+      {
+        "node": 6,
+        "source": 2,
+        "status": "Discovered",
+        "body": "Confirm that a ready Pod appears among the Service endpoints and the port is correct.",
+        "action": "bind"
+      },
+      {
+        "node": 7,
+        "source": 6,
+        "status": "Verified",
+        "body": "Make a fresh connection and inspect the response after restoring the selector.",
+        "action": "traffic"
+      }
+    ],
+    "chapters": [
+      [
+        3,
+        4,
+        5
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        6,
+        7,
+        2
+      ]
+    ],
+    "command": "kubectl get deploy,rs,pods,svc,endpointslices",
+    "yaml": "spec:\n  selector: {app: web}\n  ports: [{port: 80, targetPort: 8080}]"
+  }
+}
