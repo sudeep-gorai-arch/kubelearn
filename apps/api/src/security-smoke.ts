@@ -26,6 +26,15 @@ try{
  const awards=await Promise.all([0,1].map(()=>a.post('/progress').send({lessonId:'containers',position:0,complete:true})));
  assert.deepEqual(awards.map(r=>r.body.award).sort((x,y)=>x-y),[0,100]);
  assert.equal((await a.get('/me')).body.xp,100);
+ // Compare the independently loaded sections to the established full profile.
+ const full=(await a.get('/me')).body;
+ for(const section of ['core','practice','badges','quiz']){
+   const part=await a.get('/me/dashboard/'+section);assert.equal(part.status,200);assert.equal(part.body.id,id);assert.equal(part.headers['cache-control'],'no-store');
+   for(const [key,value] of Object.entries(part.body))assert.deepEqual(value,full[key]);
+   assert.equal((await b.get('/me/dashboard/'+section)).body.id,other);
+   assert.equal((await request(app).get('/me/dashboard/'+section)).status,401);
+ }
+
  assert.equal((await a.post('/progress').send({lessonId:'containers',position:1})).status,200);
  assert.equal((await a.post('/me/playground').send({ok:true})).status,200);
  assert.equal((await a.post('/me/challenge').send({challengeId:'image',commands:2,hints:0})).status,200);
