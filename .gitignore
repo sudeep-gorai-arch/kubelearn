@@ -12,3 +12,5 @@ coverage/
 npm-debug.log*
 
 apps/api/src/generated/prisma/
+
+apps/api/certs/prod-ca-2021.crt

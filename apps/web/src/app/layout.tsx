@@ -4,6 +4,7 @@ import {Inter} from 'next/font/google';
 import type {Metadata} from 'next';
 import {SiteNav} from '../components/site-nav';
 import {Providers} from '../components/ui';
+import {ConnectionHeartbeat} from '../components/connection-heartbeat';
 const inter=Inter({subsets:['latin'],variable:'--font-ui'});
 export const metadata:Metadata={title:'KubeLearn — Learn Kubernetes',description:'Make Kubernetes click.'};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:`try{document.documentElement.classList.toggle('dark',(localStorage.getItem('theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}`}}/></head><body className={inter.variable}><Providers><SiteNav/>{children}<nav className="account-links" aria-label="Footer navigation"><Link href="/profile">Profile</Link><Link href="/leaderboard">Leaderboard</Link></nav></Providers></body></html>}
+export default function Layout({children}:{children:React.ReactNode}){return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:`try{document.documentElement.classList.toggle('dark',(localStorage.getItem('theme')|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}`}}/></head><body className={inter.variable}><Providers><SiteNav/>{children}<nav className="account-links" aria-label="Footer navigation"><Link href="/profile">Profile</Link><Link href="/leaderboard">Leaderboard</Link><ConnectionHeartbeat/></nav></Providers></body></html>}

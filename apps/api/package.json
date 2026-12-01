@@ -8,7 +8,8 @@
     "build": "prisma generate && tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "migrate": "prisma migrate deploy",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "prebuild": "node scripts/prepare-ca.mjs"
   },
   "dependencies": {
     "@kube/shared": "*",
