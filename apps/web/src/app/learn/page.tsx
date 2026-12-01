@@ -1,6 +1,10 @@
 'use client';
 import Link from 'next/link';
-import {Fragment} from 'react';
+import {Fragment, Suspense} from 'react';
+import {useSearchParams} from 'next/navigation';
+import dynamic from 'next/dynamic';
+import {ModeSwitch} from '../../components/visual/mode-switch';
+const Catalog=dynamic(()=>import('../../components/visual/catalog'));
 import {lessons,lessonGroups} from '@kube/shared';
 import {motion,useReducedMotion} from 'framer-motion';
 import {Mascot,ProgressRing,Badge} from '../../components/ui';
@@ -9,11 +13,14 @@ import {useProgress,xpOf} from '../../components/progress';
 
 function stageTitle(group:{id:string;title:string}){return group.id==='foundations'?'Beginner':group.id==='advanced'?'Advanced & production':group.title}
 function Lock(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>}
-export default function MapPage(){
+export default function MapPage(){return <Suspense fallback={<main className="shell">Loading lessons…</main>}><LearningMap/></Suspense>}
+function LearningMap(){
+ const visual=useSearchParams().get('mode')==='visual';
  const {progress,ready}=useProgress();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));const completed=progress.completed.length;
  return <main className="shell learning quest-page"><GuestWarning/>
   <header className="map-head"><div><Badge>YOUR LEARNING PATH</Badge><h1>Cluster quest<span className="quest-title-dot">.</span></h1><p>Follow the trail, unlock Kubernetes milestones and master your cluster.</p><div className="quest-overview"><span>{completed} of {lessons.length} milestones</span><span>✦ {xpOf(progress)} XP earned</span></div></div><div className="xp-panel"><ProgressRing value={Math.round(completed/lessons.length*100)}/><strong>{xpOf(progress)} XP</strong></div></header>
-  <div className="quest-intro"><div><span className="section-kicker">THE KUBERNETES JOURNEY</span><h2>One milestone at a time.</h2></div><div className="quest-legend"><span><i className="legend-dot legend-done"/>Completed</span><span><i className="legend-dot legend-current"/>Current</span><span><i className="legend-dot legend-locked"/>Locked</span></div></div>
+  <ModeSwitch path="/learn" visual={visual}/>
+  {visual?(ready?<Catalog current={current} completed={progress.completed}/>:<p role="status">Loading lessons…</p>):<><div className="quest-intro"><div><span className="section-kicker">THE KUBERNETES JOURNEY</span><h2>One milestone at a time.</h2></div><div className="quest-legend"><span><i className="legend-dot legend-done"/>Completed</span><span><i className="legend-dot legend-current"/>Current</span><span><i className="legend-dot legend-locked"/>Locked</span></div></div>
   <nav className="curriculum-stages" aria-label="Course stages">{lessonGroups.map(g=><a key={g.id} href={`#stage-${g.id}`}><strong>{stageTitle(g)}</strong><span>{g.lessonIds.length} lessons · {g.description}</span></a>)}</nav><section className="quest-map quest-maze" aria-label="Kubernetes lesson map">
    <div className="trail-start"><span>START</span><i/></div>
    {lessons.map((l,i)=>{
@@ -27,6 +34,6 @@ export default function MapPage(){
     </article></Fragment>
    })}
    <div className="trail-end"><div className="trail-trophy" aria-hidden="true">✦</div><strong>Cluster champion</strong><span>{completed===lessons.length?'All milestones complete!':'Your foundation for real-world Kubernetes practice'}</span></div>
-  </section>
+  </section></>}
  </main>
 }
