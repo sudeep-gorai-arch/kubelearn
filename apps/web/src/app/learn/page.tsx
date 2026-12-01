@@ -4,19 +4,23 @@ import {Fragment, Suspense} from 'react';
 import {useSearchParams} from 'next/navigation';
 import dynamic from 'next/dynamic';
 import {ModeSwitch,useLearningMode} from '../../components/visual/mode-switch';
-const Catalog=dynamic(()=>import('../../components/visual/catalog'));
+const Catalog=dynamic(()=>import('../../components/visual/catalog'),{loading:()=> <div className="panel route-skeleton-line" style={{height:360}} role="status" aria-label="Loading visual curriculum"/>});
 import {lessons,lessonGroups} from '@kube/shared';
 import {motion,useReducedMotion} from 'framer-motion';
 import {Mascot,ProgressRing,Badge} from '../../components/ui';
 import {GuestWarning} from '../../components/guest-warning';
+import {MapSkeleton} from '../../components/route-skeletons';
+import {refreshSession,useSession} from '../../components/session';
 import {useProgress,xpOf} from '../../components/progress';
 
 function stageTitle(group:{id:string;title:string}){return group.id==='foundations'?'Beginner':group.id==='advanced'?'Advanced & production':group.title}
 function Lock(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>}
-export default function MapPage(){return <Suspense fallback={<main className="shell">Loading lessons…</main>}><LearningMap/></Suspense>}
+export default function MapPage(){return <Suspense fallback={<MapSkeleton/>}><LearningMap/></Suspense>}
 function LearningMap(){
  const visual=useLearningMode(useSearchParams().get('mode'));
- const {progress,ready}=useProgress();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));const completed=progress.completed.length;
+ const {progress,ready}=useProgress();const session=useSession();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));const completed=progress.completed.length;
+ if(!ready)return <MapSkeleton/>;
+ if(session.status==='error')return <main className="shell"><section className="panel" role="alert"><h2>Could not load your learning path.</h2><button onClick={()=>void refreshSession('core')}>Retry</button></section></main>;
  return <main className="shell learning quest-page"><GuestWarning/>
   <header className="map-head"><div><Badge>YOUR LEARNING PATH</Badge><h1>Cluster quest<span className="quest-title-dot">.</span></h1><p>Follow the trail, unlock Kubernetes milestones and master your cluster.</p><div className="quest-overview"><span>{completed} of {lessons.length} milestones</span><span>✦ {xpOf(progress)} XP earned</span></div></div><div className="xp-panel"><ProgressRing value={Math.round(completed/lessons.length*100)}/><strong>{xpOf(progress)} XP</strong></div></header>
   <ModeSwitch path="/learn" visual={visual}/>

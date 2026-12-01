@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { accountWrite, useSession } from '../session';
+import { saveLearningMode, useSession } from '../session';
 import './visual.css';
 type Mode = 'guided' | 'visual';
 const key = 'kubelearn.guest.learningMode';
@@ -46,7 +46,7 @@ export function ModeSwitch({
     setError(false);
     try {
       if (session.status === 'signed-in')
-        await accountWrite('/me/learning-mode', { learningMode: mode });
+        await saveLearningMode(mode);
       else if (session.status === 'guest') {
         localStorage.setItem(key, mode);
         window.dispatchEvent(new Event(key));

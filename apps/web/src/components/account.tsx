@@ -107,6 +107,7 @@ function Dashboard({data:actual,loaded=allDashboardSections,interactive=true,loa
   </section>
  </main>
 }
+export function ProfileLoading(){return <Dashboard data={null} loaded={noDashboardSections} interactive={false}/>}
 export function Account({mode}:{mode:'login'|'profile'|'leaderboard'}){
  const session=useSession();const [rows,setRows]=useState<LeaderboardEntry[]|null>(null),[error,setError]=useState('');
  useEffect(()=>{if(mode==='profile')void refreshSession();if(mode==='leaderboard')api<LeaderboardEntry[]>('/leaderboard').then(setRows).catch(e=>setError(e.message))},[mode]);

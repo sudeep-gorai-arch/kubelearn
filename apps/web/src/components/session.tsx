@@ -4,7 +4,7 @@ import {usePathname} from 'next/navigation';
 import {createWriteQueue} from './write-queue';
 import {api} from './api';
 import {applyConfirmedCompletion} from './completion-cache';
-import {loadDashboard,noDashboardSections,type DashboardSnapshot} from './dashboard-data';
+import {loadDashboard,type DashboardSnapshot} from './dashboard-data';
 export type LessonProgress={lessonId:string;position:number;completedAt:string|null;xp:number};
 export type Score={challengeId:string;stars:number;commands:number;hints:number};
 export type Profile={id:string;email:string;name?:string|null;picture?:string|null;xp:number;level:number;optIn:boolean;learningMode?:'guided'|'visual';progress:LessonProgress[];badges:{badgeId:string;badge:{title:string}}[];streak?:{count:number}|null;challengeScores?:Score[];reviews?:{lessonId:string;stage:number;reviewedAt:string}[];playground?:{commands:number;successful:number}|null;_count?:{attempts:number};correctAttempts?:number};
@@ -72,6 +72,12 @@ export function SessionBootstrap(){
 }
 const queue=createWriteQueue();
 export function accountWrite<T=unknown>(path:string,body:unknown,refresh=true,onSaved?:(result:T)=>void,coalesceKey?:string):Promise<T>{const id=current.profile?.id,epoch=generation;if(current.status!=='signed-in'||!id)return Promise.reject(Error('Sign in required'));return queue.enqueue(async()=>{if(current.profile?.id!==id||epoch!==generation)throw Error('Session changed');const result=await api<T>(path,body);if(epoch!==generation||current.profile?.id!==id)throw Error('Session changed');onSaved?.(result);if(refresh&&epoch===generation)await refreshSession();return result},coalesceKey?epoch+':'+id+':'+coalesceKey:undefined)}
+export function saveLearningMode(learningMode:'guided'|'visual'){
+ return accountWrite<{learningMode:'guided'|'visual'}>('/me/learning-mode',{learningMode},false,result=>{
+   const profile=current.profile;if(!profile)return;
+   profileRevision++;emit({...current,profile:{...profile,learningMode:result.learningMode}});
+ });
+}
 // A position-only write does not change XP, badges or quiz attempts.
 export function saveAccountPosition(lessonId:string,position:number){
  return accountWrite<{award:number}>('/progress',{lessonId,position,complete:false},false,()=>{
@@ -97,7 +103,9 @@ export function finishAccountLesson(lessonId:string,xp:number){
  });
 }
 export async function accountAction(action:'logout'|'reset'|'delete'){
- await queue.enqueue(async()=>{await api(action==='logout'?'/auth/logout':'/me/'+action,action==='logout'?{}:{confirm:action==='reset'?'RESET':'DELETE'});
+ const id=current.profile?.id,epoch=generation;
+ if(current.status!=='signed-in'||!id)throw Error('Sign in required');
+ await queue.enqueue(async()=>{if(epoch!==generation||current.profile?.id!==id)throw Error('Session changed');await api(action==='logout'?'/auth/logout':'/me/'+action,action==='logout'?{}:{confirm:action==='reset'?'RESET':'DELETE'});
  generation++;emit(action==='reset'?{status:'loading',profile:null}:{status:'guest',profile:null});
  // Remove legacy browser-only activity, which is not safe to attribute to a particular account.
  for(const k of ['kubelearn.progress.v1','kubelearn.review.v1','kubelearn.challenges.scores.v1'])try{localStorage.removeItem(k)}catch{}

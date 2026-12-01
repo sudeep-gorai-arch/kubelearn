@@ -672,3 +672,8 @@ p{color:rgb(var(--muted))}
 @keyframes dashboard-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(max-width:600px){.account-dashboard .dashboard-placeholder-ring{width:68px!important;height:68px!important;border-width:7px}.account-metric{min-height:88px}.account-practice-grid>div{min-height:92px}}
 @media(prefers-reduced-motion:reduce){.account-dashboard .dashboard-placeholder{animation:none;background:rgb(var(--ink)/.10)}}
+
+/* Route skeletons use the existing card shells; never show temporary zero stats. */
+.route-skeleton-line{display:block;max-width:100%;border-radius:9px;background:linear-gradient(105deg,rgb(var(--ink)/.075) 22%,rgb(var(--ink)/.15) 48%,rgb(var(--ink)/.075) 74%);background-size:220% 100%;animation:dashboard-shimmer 1.65s ease-in-out infinite}
+.route-skeleton-stack{display:grid;gap:12px}
+@media(prefers-reduced-motion:reduce){.route-skeleton-line{animation:none;background:rgb(var(--ink)/.10)}}
