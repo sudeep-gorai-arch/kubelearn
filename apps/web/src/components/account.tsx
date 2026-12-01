@@ -111,7 +111,7 @@ export function Account({mode}:{mode:'login'|'profile'|'leaderboard'}){
  const session=useSession();const [rows,setRows]=useState<LeaderboardEntry[]|null>(null),[error,setError]=useState('');
  useEffect(()=>{if(mode==='profile')void refreshSession();if(mode==='leaderboard')api<LeaderboardEntry[]>('/leaderboard').then(setRows).catch(e=>setError(e.message))},[mode]);
  if(mode==='profile'){
-  if(session.status==='signed-in'&&session.profile)return <Dashboard data={session.profile}/>;
+  if(session.status==='signed-in'&&session.profile)return <Dashboard data={session.profile} loaded={session.partial?(session.dashboard?.loaded??{...noDashboardSections,core:true}):allDashboardSections} loadError={!!session.partial&&!!session.refreshError} interactive={!session.partial}/>;
   if(session.status==='loading'||session.status==='error')return <Dashboard data={session.dashboard?.data??null} loaded={session.dashboard?.loaded??noDashboardSections} interactive={false} loadError={session.status==='error'}/>;
  }
  if(mode==='login'||mode==='profile'){

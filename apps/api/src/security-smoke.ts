@@ -35,7 +35,9 @@ try{
    assert.equal((await request(app).get('/me/dashboard/'+section)).status,401);
  }
 
- assert.equal((await a.post('/progress').send({lessonId:'containers',position:1})).status,200);
+ const position=await a.post('/progress').send({lessonId:'containers',position:1});assert.equal(position.status,200);assert.deepEqual(position.body,{position:1,award:0});
+ assert.equal((await a.get('/me')).body.xp,100);assert.equal((await a.get('/me')).body.progress.find((p:{lessonId:string})=>p.lessonId==='containers').position,1);
+ assert.equal((await a.post('/progress').send({lessonId:'containers',position:999})).status,400);
  assert.equal((await a.post('/me/playground').send({ok:true})).status,200);
  assert.equal((await a.post('/me/challenge').send({challengeId:'image',commands:2,hints:0})).status,200);
  assert.equal((await a.get('/me')).body.playground.commands,1);
