@@ -26,7 +26,7 @@ export async function loadDashboard(fetcher:Fetcher,publish:(snapshot:DashboardS
    fetcher<Badges>('/me/dashboard/badges').then(part=>accept('badges',part)),
    fetcher<Quiz>('/me/dashboard/quiz').then(part=>accept('quiz',part)),
  ]);
- const failure=results.find(r=>r.status==='rejected');
+ const failure=results.find(r=>r.status==='rejected'&&((r.reason as {status?:number})?.status===401||(r.reason instanceof Error&&r.reason.message==='Session changed')))??results.find(r=>r.status==='rejected');
  if(failure?.status==='rejected')throw failure.reason;
  return data;
 }

@@ -651,3 +651,24 @@ p{color:rgb(var(--muted))}
 @media(max-width:600px){.concept-flow{flex-direction:column;gap:6px}.concept-flow-part{flex-direction:column;align-items:stretch;gap:6px}.concept-connector{align-self:center;transform:rotate(90deg)}.concept-controls{grid-template-columns:1fr}.concept-lab{gap:13px}.concept-flow-node{padding:12px}.concept-actions>*{flex:1 1 auto}}
 
 .connection-heartbeat{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:rgb(var(--muted));white-space:normal}.connection-heartbeat i{width:8px;height:8px;border-radius:50%;background:var(--coral);flex:none}.connection-heartbeat[data-state=ready] i{background:var(--teal)}.connection-heartbeat[data-state=checking] i{background:currentColor}.account-links{flex-wrap:wrap}
+
+/* Profile skeleton — identical dashboard shells in both themes, independent reveals. */
+.account-dashboard .dashboard-placeholder{display:block;max-width:100%;flex:none;border-radius:7px;background:linear-gradient(105deg,rgb(var(--ink)/.075) 22%,rgb(var(--ink)/.15) 48%,rgb(var(--ink)/.075) 74%);background-size:220% 100%;animation:dashboard-shimmer 1.65s ease-in-out infinite}
+.account-dashboard[data-loading="false"] .dashboard-placeholder{animation:none;background:rgb(var(--ink)/.09)}
+.account-dashboard .dashboard-placeholder-pill{border-radius:999px}
+.account-dashboard .dashboard-placeholder-avatar{width:clamp(68px,9vw,108px)!important;height:clamp(68px,9vw,108px)!important;border-radius:50%}
+.account-dashboard .dashboard-placeholder-ring{width:88px!important;height:88px!important;border:8px solid rgb(var(--ink)/.10);border-radius:50%;background:transparent;animation:none}
+.account-dashboard .dashboard-placeholder-title{height:clamp(2rem,4vw,3.8rem)!important;border-radius:9px}
+.account-dashboard .dashboard-placeholder-value{height:clamp(1.45rem,3vw,2.4rem)!important}
+.dashboard-identity-text{flex:1;min-width:0}
+.dashboard-identity-placeholder{display:grid;gap:8px;margin:9px 0}
+.dashboard-rank-placeholder{margin-top:12px}
+.dashboard-hero-copy{flex:1;min-width:0}
+.dashboard-copy-placeholder{display:grid;gap:5px;margin:8px 0 12px}
+.account-metric>div{width:100%}
+.account-metric{min-height:106px}
+.account-practice-grid>div{min-height:100px}
+.dashboard-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@keyframes dashboard-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(max-width:600px){.account-dashboard .dashboard-placeholder-ring{width:68px!important;height:68px!important;border-width:7px}.account-metric{min-height:88px}.account-practice-grid>div{min-height:92px}}
+@media(prefers-reduced-motion:reduce){.account-dashboard .dashboard-placeholder{animation:none;background:rgb(var(--ink)/.10)}}

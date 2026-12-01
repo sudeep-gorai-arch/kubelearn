@@ -21,11 +21,12 @@ export function refreshSession(){
  // profile stays visible while the usual full refresh runs.
  const progressive=typeof window!=='undefined'&&window.location.pathname.replace(/\/$/,'')==='/profile'&&current.status!=='signed-in';
  fetching=(async()=>{
+  if(progressive&&current.status==='error'&&valid())emit(initial);
   try{
    let profile:Profile;
    if(progressive){
     try{
-     profile=await loadDashboard(path=>api(path),dashboard=>{if(valid())emit({status:'loading',profile:null,dashboard})});
+     profile=await loadDashboard(api,dashboard=>{if(valid())emit({status:'loading',profile:null,dashboard})});
     }catch(e){
      // Older backend deployments don't have sectional endpoints yet.
      if((e as {status?:number})?.status!==404)throw e;
@@ -38,7 +39,7 @@ export function refreshSession(){
    if(!valid())return;
    const message=e instanceof Error?e.message:'';
    if((e as {status?:number})?.status===401||message==='Sign in required'||message==='Refresh required'||message==='Refresh expired')emit({status:'guest',profile:null});
-   else if(current.status!=='signed-in')emit({status:'error',profile:null,dashboard:current.dashboard});
+   else if(current.status!=='signed-in')emit({status:'error',profile:null,dashboard:message==='Session changed'?undefined:current.dashboard});
   }finally{fetching=undefined}
  })();return fetching
 }
