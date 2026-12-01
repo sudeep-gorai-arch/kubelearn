@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { lessons } from '@kube/shared';
-import { scenes } from './scenes';
+import { scenes } from '../src/components/visual/scenes';
 
 it('provides a distinct, inspectable visual sequence for each curriculum module', () => {
   expect(Object.keys(scenes).sort()).toEqual(lessons.map((l) => l.id).sort());
