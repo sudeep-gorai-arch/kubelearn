@@ -17,7 +17,7 @@ export function sessionSnapshot(){return current}
 export function useSession(){return useSyncExternalStore(subscribe,sessionSnapshot,()=>initial)}
 // Core reads still authenticate against the database. They omit practice,
  // badge and quiz-count queries, which learning routes do not need.
-export function learningRoute(path:string){return path==='/learn'||path.startsWith('/learn/')||path==='/playground'}
+export function learningRoute(path:string){return path==='/learn'||path.startsWith('/learn/')||path==='/playground'||path==='/library'}
 export function refreshSession(scope:'core'|'full'='full'):Promise<void>{
  if(fetching)return scope==='full'&&fetchScope==='core'?fetching.then(()=>refreshSession('full')):fetching;
  if(scope==='core'&&current.status==='signed-in'&&!current.partial)scope='full';

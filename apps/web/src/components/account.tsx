@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
 import {useEffect,useId,useRef,useState} from 'react';
-import {lessons,lessonGroups,challenges} from '@kube/shared';
+import {lessons,lessonGroups,challenges,resumeLesson} from '@kube/shared';
 import {api} from './api';
 import {GoogleSignIn} from './google-sign-in';
 import {Avatar} from './avatar';
 import {accountAction,accountWrite,refreshSession,useSession,type Profile} from './session';
+import {ActivityPanel} from './activity-panel';
 import {ProgressRing} from './ui';
 import {allDashboardSections,noDashboardSections,type DashboardLoaded} from './dashboard-data';
 type LeaderboardEntry={rank:number;name:string;xp:number|null};
@@ -14,7 +15,7 @@ function ConfirmAction({action,busy,onClose,onConfirm}:{action:Action|null;busy:
  const ref=useRef<HTMLDialogElement>(null),title=useId(),[confirm,setConfirm]=useState('');
  useEffect(()=>{setConfirm('');const d=ref.current;if(action&&!d?.open)d?.showModal();else if(!action&&d?.open)d.close()},[action]);
  const destructive=action==='reset'||action==='delete',word=action==='delete'?'DELETE':'RESET';
- return <dialog ref={ref} className="lab-help-dialog account-confirm" aria-labelledby={title} onCancel={e=>{e.preventDefault();if(!busy)onClose()}}><div className="lab-help-content"><div className="lab-help-head"><span className="lab-kicker">ACCOUNT SECURITY</span><button type="button" aria-label="Close confirmation" className="lab-icon-button" disabled={busy} onClick={onClose}>×</button></div><h2 id={title}>{action==='delete'?'Delete your account?':action==='reset'?'Reset your learning journey?':'Log out?'}</h2><p>{action==='delete'?'Your KubeLearn account and all saved learning progress, XP, quiz attempts, badges, streaks, reviews, practice statistics and challenge scores will be permanently deleted. Your Google account will not be affected.':action==='reset'?'All saved learning progress, XP, quiz attempts, badges, streaks, reviews, practice statistics and challenge scores will be cleared. Your account and Google profile will stay intact. Other sessions will be signed out.':'Your saved progress will remain in your account. You can sign in again with Google at any time.'}</p>{destructive&&<label className="account-confirm-label">Type {word} to confirm<input autoComplete="off" value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={busy}/></label>}<div className="lab-help-actions"><button className="outline-button" disabled={busy} onClick={onClose}>Cancel</button><button className={destructive?'account-danger-button':'primary'} disabled={busy||destructive&&confirm!==word} onClick={onConfirm}>{busy?'Processing…':action==='delete'?'Permanently delete':action==='reset'?'Reset progress':'Log out'}</button></div></div></dialog>
+ return <dialog ref={ref} className="lab-help-dialog account-confirm" aria-labelledby={title} onCancel={e=>{e.preventDefault();if(!busy)onClose()}}><div className="lab-help-content"><div className="lab-help-head"><span className="lab-kicker">ACCOUNT SECURITY</span><button type="button" aria-label="Close confirmation" className="lab-icon-button" disabled={busy} onClick={onClose}>×</button></div><h2 id={title}>{action==='delete'?'Delete your account?':action==='reset'?'Reset your learning journey?':'Log out?'}</h2><p>{action==='delete'?'Your KubeLearn account and all saved learning progress, XP, quiz attempts, badges, streaks, reviews, practice statistics and challenge scores, bookmarks and weekly goal will be permanently deleted. Your Google account will not be affected.':action==='reset'?'All saved learning progress, XP, quiz attempts, badges, streaks, reviews, practice statistics and challenge scores will be cleared. Your account, Google profile, saved reference bookmarks and weekly goal will stay intact. Other sessions will be signed out.':'Your saved progress will remain in your account. You can sign in again with Google at any time.'}</p>{destructive&&<label className="account-confirm-label">Type {word} to confirm<input autoComplete="off" value={confirm} onChange={e=>setConfirm(e.target.value)} disabled={busy}/></label>}<div className="lab-help-actions"><button className="outline-button" disabled={busy} onClick={onClose}>Cancel</button><button className={destructive?'account-danger-button':'primary'} disabled={busy||destructive&&confirm!==word} onClick={onConfirm}>{busy?'Processing…':action==='delete'?'Permanently delete':action==='reset'?'Reset progress':'Log out'}</button></div></div></dialog>
 }
 // Placeholders share the real cards, grid and typography; the surrounding
 // layout stays mounted as each independently fetched section becomes ready.
@@ -29,7 +30,7 @@ function Dashboard({data:actual,loaded=allDashboardSections,interactive=true,loa
  const loading=!ready&&!loadError;
  const done=new Set(data.progress.filter(p=>p.completedAt).map(p=>p.lessonId)),completed=lessons.filter(l=>done.has(l.id)).length,pct=Math.round(completed/lessons.length*100);
  const started=lessons.filter(l=>!done.has(l.id)&&data.progress.some(p=>p.lessonId===l.id&&p.position>0)).length;
- const next=lessons.find(l=>!done.has(l.id));
+ const next=resumeLesson({completed:[...done],positions:Object.fromEntries(data.progress.map(p=>[p.lessonId,p.position]))});
  const scores=(data.challengeScores??[]).filter(s=>challenges.some(c=>c.id===s.challengeId)),starCount=scores.reduce((n,s)=>n+s.stars,0);
  const attempts=data._count?.attempts??0,correct=data.correctAttempts??0,accuracy=attempts?Math.round(correct/attempts*100):null;
  const rank=completed===lessons.length&&scores.length===challenges.length?'Expert':pct>=60?'Advanced':pct>=25?'Intermediate':'Beginner';
@@ -65,8 +66,8 @@ function Dashboard({data:actual,loaded=allDashboardSections,interactive=true,loa
     {loaded.core?<ProgressRing value={pct}/>:<Placeholder shape="ring"/>}
     <div className="dashboard-hero-copy">
      {loaded.core?<strong>{completed}/{lessons.length} lessons completed</strong>:<Placeholder width="13rem" height="1rem"/>}
-     {rankReady?<p>{rankMessage}</p>:<div className="dashboard-copy-placeholder"><Placeholder width="100%" height=".7rem"/><Placeholder width="75%" height=".7rem"/></div>}
-     {loaded.core?<Link className="primary" href={next?'/learn/'+next.id:'/learn'}>{next?'Continue learning →':'Revisit lessons →'}</Link>:<Placeholder shape="pill" width="10rem" height="34px"/>}
+     {loaded.core&&next&&<p>Next: {next.title} · Step {next.position+1}/{next.total}</p>}{rankReady?<p>{rankMessage}</p>:<div className="dashboard-copy-placeholder"><Placeholder width="100%" height=".7rem"/><Placeholder width="75%" height=".7rem"/></div>}
+     {loaded.core?<Link className="primary" href={next?'/learn/'+next.id:'/learn'}>{next?(next.position>0?'Resume learning →':'Continue learning →'):'Revisit lessons →'}</Link>:<Placeholder shape="pill" width="10rem" height="34px"/>}
     </div>
    </div>
   </header>
@@ -98,6 +99,7 @@ function Dashboard({data:actual,loaded=allDashboardSections,interactive=true,loa
    <div className="lab-panel-head"><div><span className="lab-kicker">03 / ACHIEVEMENTS</span><h2>Badge shelf</h2></div>{loaded.badges?<span className="lab-status">{data.badges.length} earned</span>:<Placeholder shape="pill" width="5rem" height="26px"/>}</div>
    <div className="account-badges">{loaded.badges?(data.badges.length?data.badges.map(b=><div className="earned-badge" key={b.badgeId}>✦ {b.badge.title}</div>):<p>Complete lessons to earn your first badge.</p>):<><Placeholder width="9.5rem" height="48px"/><Placeholder width="8rem" height="48px"/></>}</div>
   </section>
+  {loaded.core?<ActivityPanel key={data.id}/>:<section className="lab-panel" aria-busy="true"><div className="lab-panel-head"><div><span className="lab-kicker">LEARNING HABITS</span><h2>Activity &amp; weekly goal</h2></div></div><Placeholder width="60%" height="24px"/><div className="activity-grid" style={{marginTop:12}}>{Array.from({length:84},(_,i)=><span key={i} className="route-skeleton-line" style={{aspectRatio:1}}/>)}</div></section>}
   <section className="lab-panel account-settings" aria-busy={loading&&!interactive}>
    <div className="lab-panel-head"><div><span className="lab-kicker">04 / ACCOUNT SETTINGS</span><h2>Manage your account</h2></div>{loaded.core?<span className="lab-status">Google connected</span>:<Placeholder shape="pill" width="8rem" height="26px"/>}</div>
    <div className="account-setting-row"><div><strong>Community leaderboard</strong><p>Share your XP anonymously on the weekly leaderboard.</p></div>{loaded.core?<label className="profile-setting"><input type="checkbox" aria-label="Join anonymised leaderboard" checked={data.optIn} disabled={busy||!interactive} onChange={async e=>{const optIn=e.target.checked;setBusy(true);setError('');try{await accountWrite('/me/settings',{optIn})}catch(e){setError(e instanceof Error?e.message:'Could not save setting')}finally{setBusy(false)}}}/><span>Opt in</span></label>:<Placeholder shape="pill" width="5rem" height="36px"/>}</div>

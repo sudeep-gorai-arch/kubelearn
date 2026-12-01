@@ -28,7 +28,7 @@ const finishing=useRef(false);
 const reduced=useReducedMotion();
 const upcoming=lessons[lessons.findIndex(l=>l.id===lessonId)+1]?.id;
 useEffect(()=>{if(ready&&upcoming&&index>=lesson.steps.length-2&&(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData!==true)router.prefetch('/learn/'+upcoming+'?mode='+(visual?'visual':'guided'))},[ready,upcoming,index,lesson.steps.length,visual,router]);
-useEffect(()=>{if(ready){setIndex(progress.completed.includes(lesson.id)?0:progress.positions[lesson.id]||0)}},[ready]);
+useEffect(()=>{if(ready){setIndex(progress.completed.includes(lesson.id)?0:Math.max(0,Math.min(lesson.steps.length-1,Number.isInteger(progress.positions[lesson.id])?progress.positions[lesson.id]:0)))}},[ready]);
 useEffect(()=>{
  if(sync!=='saving'&&sync!=='failed'&&!saving)return;
  const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};
