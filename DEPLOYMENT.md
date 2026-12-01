@@ -1,9 +1,9 @@
 # KubeLearn deployment checklist
 
-This package contains all five phases. It is prepared for repository import, not a verified production release.
+This package contains all five phases. The existing production stack uses GitHub, Vercel, Render and Supabase.
 
 ## GitHub
-Create a private repository named `kubelearn`, with default branch `main`. Commit the contents of this directory at the repository root. Do not commit real `.env` files, database URLs, or JWT secrets. The CI workflow checks the source without production credentials. Once npm installation succeeds, review and commit the generated `package-lock.json`; subsequent CI runs use `npm ci`.
+Open a pull request against `main` in the existing KubeLearn repository. Do not commit real `.env` files, database URLs, or JWT secrets. The CI workflow checks the source without production credentials. CI installs the checked-in lockfile using `npm ci`.
 
 ## Supabase
 Create a dedicated PostgreSQL project on the free plan if available. Obtain the database connection URI from the project's Connect panel. For the persistent Render backend, use a reachable direct or session-pooler connection with TLS (session pooler is useful for IPv4-only clients). Keep the URI and database password only in Render's secret environment. Do not expose Prisma tables via the Supabase Data API: restrict public grants and enable RLS where appropriate, since authorization is managed by Express, not Supabase Auth. Run the checked-in Prisma migrations against the new dedicated database, verify the schema, and run the seed script. Never apply this schema to an existing unrelated database.
@@ -14,14 +14,9 @@ Use the repository root as the build context (the API uses shared workspace code
 ## Vercel
 Import the same GitHub repository; select Next.js, Root Directory `apps/web`, and enable source files outside the root directory. Use workspace-aware default install/build settings (or build `npm run build` within apps/web). Set `NEXT_PUBLIC_API_URL` to the Render HTTPS URL. Keep all database credentials and JWT secrets off Vercel and out of NEXT_PUBLIC variables. Use a preview deployment first.
 
-## Release blockers
-- Existing API cookies use SameSite=Lax. Separate `vercel.app` and `onrender.com` domains are cross-site; authenticated requests will not work reliably as written. Use same-site custom subdomains or implement and test a same-origin HTTPS API proxy, preserving direct WebSocket routing to Render. Do not just weaken cookie security. Verify CSRF protection, login, refresh, logout, and third-party cookie blocking before production.
-- Configure Express trust proxy narrowly for the hosting topology and verify rate-limiting behavior behind Render.
-- Existing offline lesson bundles contain quiz answers; strict answer secrecy is not yet satisfied.
-- A production build, complete test execution, migration, database permissions review, mobile/desktop browser and accessibility review remain outstanding.
-- No lockfile was generated because the npm registry was unreachable in the authoring environment.
+## Production checks
 
-No paid resources or real secrets are included. Confirm current plan limits before provisioning.
+Verify the production frontend alias and the live Render deployment against the intended Git SHA. Check `/health` for process liveness and `/ready` for database readiness. Check the same-origin API rewrite and the direct simulator WebSocket separately. Keep the account cookie path first-party. Offline lesson bundles contain quiz answers and are intended for practice. Verify proxy-aware rate limiting before high-volume use.
 
 ## KubeLearn cloud configuration
 Use the dedicated Supabase project `kubelearn-db` only. A private schema named `kubelearn` has been provisioned; use the session pooler (port 5432) with `sslmode=require&schema=kubelearn` in Render's `DATABASE_URL`. Never place credentials in Vercel or GitHub. Prisma migrations and seed execute during the Render startup; do not apply the initial migration manually beforehand. Set Render `CORS_ORIGINS` to `https://kubelearn-web.vercel.app`. Once the Render service is provisioned, set Vercel `NEXT_PUBLIC_API_URL` to its verified HTTPS origin. HTTP requests use the website's same-origin `/api/kubelearn/` rewrite, keeping cookies first-party; WebSocket connections use the Render URL directly. Verify Set-Cookie forwarding, login, refresh, logout, CSRF rejection and WebSocket connectivity before public release.
