@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useSyncExternalStore} from 'react';
 import {api} from './api';
+import {applyConfirmedCompletion} from './completion-cache';
 export type LessonProgress={lessonId:string;position:number;completedAt:string|null;xp:number};
 export type Score={challengeId:string;stars:number;commands:number;hints:number};
 export type Profile={id:string;email:string;name?:string|null;picture?:string|null;xp:number;level:number;optIn:boolean;learningMode?:'guided'|'visual';progress:LessonProgress[];badges:{badgeId:string;badge:{title:string}}[];streak?:{count:number}|null;challengeScores?:Score[];reviews?:{lessonId:string;stage:number;reviewedAt:string}[];playground?:{commands:number;successful:number}|null;_count?:{attempts:number};correctAttempts?:number};
@@ -23,6 +24,20 @@ export function saveAccountPosition(lessonId:string,position:number){
    const updated:LessonProgress=previous?{...previous,position}:{lessonId,position,completedAt:null,xp:0};
    profileRevision++;
    emit({status:'signed-in',profile:{...profile,progress:[...profile.progress.filter(p=>p.lessonId!==lessonId),updated]}});
+ });
+}
+// Completion is authoritative only after /progress returns successfully.
+// Reconcile the full profile (badges, streak, reviews and other devices) off the
+// UI's critical path. Wait for a possibly stale in-flight read before refreshing.
+export function finishAccountLesson(lessonId:string,xp:number){
+ const id=current.profile?.id,epoch=generation;
+ return accountWrite<{award:number}>('/progress',{lessonId,position:0,complete:true},false,result=>{
+   const profile=current.profile;if(!profile)return;
+   profileRevision++;
+   emit({status:'signed-in',profile:applyConfirmedCompletion(profile,lessonId,xp,result.award,new Date().toISOString())});
+ }).then(result=>{
+   void (async()=>{if(fetching)await fetching;if(epoch===generation&&current.profile?.id===id)await refreshSession()})();
+   return result;
  });
 }
 export async function accountAction(action:'logout'|'reset'|'delete'){

@@ -523,7 +523,7 @@ export function ClusterLab() {
         >
           Provision 2 Gi
         </button>
-        <button onClick={validate}>Check cluster objective</button>
+        <button onClick={validate}>Verify</button>
         <button
           onClick={() => {
             setCluster(initial());

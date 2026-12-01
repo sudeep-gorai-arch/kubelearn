@@ -1,7 +1,7 @@
 'use client';
 import {useSyncExternalStore,useState} from 'react';
 import {lessons,type Lesson} from '@kube/shared';
-import {accountWrite,saveAccountPosition,sessionSnapshot,useSession} from './session';
+import {accountWrite,finishAccountLesson,saveAccountPosition,sessionSnapshot,useSession} from './session';
 export type Progress={completed:string[];positions:Record<string,number>};
 const empty:Progress={completed:[],positions:{}};
 let guest=empty;const listeners=new Set<()=>void>();
@@ -28,7 +28,7 @@ export function useProgress(){const session=useSession(),temporary=useSyncExtern
      return {award:first?lesson.xp:0};
    }
    if(session.status==='signed-in'){
-     try{return await accountWrite<{award:number}>('/progress',{lessonId:lesson.id,position,complete})}catch{}
+     try{return complete?await finishAccountLesson(lesson.id,lesson.xp):await accountWrite<{award:number}>('/progress',{lessonId:lesson.id,position,complete})}catch{}
    }
    setWarning(true);return false;
  }
