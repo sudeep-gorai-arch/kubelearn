@@ -690,3 +690,6 @@ p{color:rgb(var(--muted))}
 .lab-workspace .sim-node button,.lab-workspace .lab-resource-detail dd{overflow-wrap:anywhere;white-space:normal}
 .lab-workspace .sim-pod{width:100%}
 @media(max-width:550px){.lab-workspace .cm-editor{font-size:.77rem}.lab-workspace .sim-terminal form{flex-wrap:wrap}.lab-workspace .sim-terminal form input{flex:1 1 60%}.lab-workspace .sim-terminal form button{margin-inline-start:auto}.lab-workspace .lab-panel select{max-width:100%}}
+
+/* Keyboard navigation bypasses repeated site navigation. */
+.skip-link{position:fixed;top:12px;left:12px;z-index:9999;transform:translateY(-200%);background:#fff;color:#111;padding:12px 18px;border:2px solid #2563eb;border-radius:8px;font-weight:600}.skip-link:focus{transform:translateY(0)}
