@@ -379,10 +379,19 @@ export default function Studio({
       <dialog
         ref={dialog}
         aria-labelledby={title}
-        className="vis-help"
+        className="lab-help-dialog vis-help"
         onClose={closeHelp}
+        onCancel={(e) => { e.preventDefault(); dialog.current?.close(); }}
+        onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
       >
-        <div className="modal-content">
+        <div className="lab-help-content">
+          <div className="lab-help-head">
+            <span className="lab-kicker">VISUAL LEARN QUICK START</span>
+            <button type="button" className="lab-icon-button" aria-label="Close visual guide" onClick={() => dialog.current?.close()}>×</button>
+          </div>
+          <div className="lab-help-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="14" rx="3"/><path d="m10 7 5 3-5 3zM8 21h8m-4-4v4"/></svg>
+          </div>
           <h2 id={title}>Explore a visual lesson</h2>
           <p>
             Play or scrub the timeline to follow the theory. Drag the diagram or
@@ -394,9 +403,10 @@ export default function Studio({
             change its state. Complete the lesson’s quizzes and practicals to
             earn its XP once across both modes.
           </p>
-          <form method="dialog">
-            <button className="primary">Got it</button>
-          </form>
+          <div className="lab-help-actions">
+            <button type="button" className="outline-button" onClick={() => dialog.current?.close()}>Skip for now</button>
+            <button type="button" className="primary" onClick={() => dialog.current?.close()}>Start exploring →</button>
+          </div>
         </div>
       </dialog>
     </section>

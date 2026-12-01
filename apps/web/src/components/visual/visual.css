@@ -228,8 +228,34 @@
 .vis-expanded .vis-diagram {
   max-height: 52vh;
 }
-.vis-help {
-  max-width: min(92vw, 440px);
+.vis-help.lab-help-dialog {
+  width: min(92vw, 530px);
+  max-width: none;
+  max-height: 88dvh;
+}
+.vis-help.lab-help-dialog::backdrop {
+  background: #10242C99;
+  backdrop-filter: blur(6px);
+}
+.vis-help .lab-icon-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--soft-teal);
+  border: 1px solid var(--line);
+  color: rgb(var(--ink));
+  font-size: 1.25rem;
+}
+.vis-help .lab-help-actions {
+  flex-wrap: wrap;
+}
+.vis-help .lab-help-actions button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: .85rem;
 }
 .player .vis-switch {
   margin-top: 15px;
