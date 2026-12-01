@@ -683,3 +683,10 @@ p{color:rgb(var(--muted))}
 @media(max-width:760px){.library-grid{grid-template-columns:1fr}.library-card h2{font-size:1.2rem}.activity-grid{gap:3px}.resume-card .primary{width:100%;text-align:center}}
 
 .review-topic-picker button[aria-pressed=true]{background:var(--soft-teal);border-color:var(--teal)}.review-topic-picker label{display:grid;gap:8px;font-weight:650}.review-topic-picker .lab-note{margin:0}.account-hero-right .dashboard-hero-copy p{overflow-wrap:anywhere}
+
+/* Phase 3 playground: keep editor and resource labels within narrow panels. */
+.lab-workspace .cm-editor{max-width:100%;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.85rem}
+.lab-workspace .cm-scroller{overflow:auto;overscroll-behavior:contain}
+.lab-workspace .sim-node button,.lab-workspace .lab-resource-detail dd{overflow-wrap:anywhere;white-space:normal}
+.lab-workspace .sim-pod{width:100%}
+@media(max-width:550px){.lab-workspace .cm-editor{font-size:.77rem}.lab-workspace .sim-terminal form{flex-wrap:wrap}.lab-workspace .sim-terminal form input{flex:1 1 60%}.lab-workspace .sim-terminal form button{margin-inline-start:auto}.lab-workspace .lab-panel select{max-width:100%}}
