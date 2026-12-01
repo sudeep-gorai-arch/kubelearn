@@ -1,7 +1,10 @@
-import { useId } from 'react';
-import type { Frame, Scene, Shape } from './scenes';
+import { useId, useState, useRef } from 'react';
+import type { DiagramNode, SceneEvent, Shape } from './scenes';
 
 const palette = {
+  node: ['#b9d3e5', '#527394', '#344c6c'],
+  pod: ['#99dac7', '#3d8c76', '#285b51'],
+  container: ['#f6cb89', '#bd8b44', '#795625'],
   terminal: ['#f4c398', '#c57955', '#84503d'],
   store: ['#a5d7d2', '#398b8a', '#286569'],
   control: ['#bfd4dc', '#577f92', '#36596c'],
@@ -11,6 +14,51 @@ const palette = {
 
 function Hardware({ shape }: { shape: Shape }) {
   const [top, left, right] = palette[shape];
+  if (shape === 'node')
+    return (
+      <g>
+        <path d="m-35-14 33-16 36 17-32 16Z" fill={top} />
+        <path d="m-35-14 37 17v27l-37-17Z" fill={left} />
+        <path d="m2 3 32-16v27L2 30Z" fill={right} />
+        {[0, 7, 14].map((y) => (
+          <path
+            key={y}
+            d={`m-29 ${y - 6} 22 10`}
+            stroke={top}
+            strokeWidth="2"
+          />
+        ))}
+      </g>
+    );
+  if (shape === 'pod')
+    return (
+      <g>
+        <path
+          d="m-26-12 25-13 28 13v24L0 27-26 13Z"
+          fill={left}
+          stroke={right}
+        />
+        <path d="m-26-12 25 13 28-13-27-13Z" fill={top} />
+        <path d="m0 1 27-13v24L0 27Z" fill={right} />
+        <path d="m-15-12 14-7 15 7-15 7Z" fill={left} />
+      </g>
+    );
+  if (shape === 'container')
+    return (
+      <g>
+        <path d="m-30-10 18-10 42 18-18 10Z" fill={top} />
+        <path d="m-30-10 42 18v15l-42-18Z" fill={left} />
+        <path d="m12 8 18-10v16L12 23Z" fill={right} />
+        {[-22, -13, -4, 5].map((x, i) => (
+          <path
+            key={x}
+            d={`M${x} ${i * 4 - 4}v9`}
+            stroke={right}
+            strokeWidth="2"
+          />
+        ))}
+      </g>
+    );
   if (shape === 'store')
     return (
       <g>
@@ -87,134 +135,262 @@ function Hardware({ shape }: { shape: Shape }) {
   );
 }
 
-const points = [
-  [76, 119],
-  [223, 63],
-  [370, 123],
-];
-export function Diagram({
-  scene,
-  index,
-  fraction,
-  reduced,
-  inspected,
-  inspect,
-}: {
-  scene: Scene;
-  index: number;
+type Props = {
+  title: string;
+  nodes: DiagramNode[];
+  events: SceneEvent[];
+  active: SceneEvent;
   fraction: number;
   reduced: boolean;
-  inspected: number | null;
+  selected: number | null;
   inspect: (n: number) => void;
-}) {
-  const id = useId().replace(/:/g, '');
-  const flow = (from: number, to: number) => {
-    const [x, y] = points[from],
-      [u, v] = points[to];
-    return `M${x} ${y} L${(x + u) / 2} ${(y + v) / 2} L${u} ${v}`;
-  };
-  const source = (i: number) => scene.sources?.[i - 1] ?? Math.max(0, i - 1);
-  const from = points[source(index)],
-    to = points[index];
-  const travel = Math.min(1, fraction * 1.65);
-  // Control messages and packets travel to the receiving component before it changes state.
-  const x = from[0] + (to[0] - from[0]) * travel,
-    y = from[1] + (to[1] - from[1]) * travel;
-  function component(frame: Frame, i: number) {
-    const active = i === index,
-      [cx, cy] = points[i];
-    const lifecycle = scene.flow === 'lifecycle';
-    const materialize =
-      active && lifecycle && !reduced ? Math.min(1, 0.65 + fraction) : 1;
-    const lift =
-      active && lifecycle && !reduced ? Math.max(0, 1 - fraction * 3) * 12 : 0;
-    return (
-      <g
-        key={frame[0]}
-        className="vis-node"
-        transform={`translate(${cx} ${cy})`}
-        role="button"
+  states: Record<number, string>;
+  pulse?: number;
+};
+const colors: Record<string, string> = {
+  traffic: '#247f8b',
+  create: '#2a8971',
+  recover: '#307852',
+  fail: '#b94e3f',
+  scale: '#7863a1',
+  schedule: '#89713a',
+  bind: '#397e91',
+};
+export function Diagram({
+  title,
+  nodes,
+  events,
+  active,
+  fraction,
+  reduced,
+  selected,
+  inspect,
+  states,
+  pulse,
+}: Props) {
+  const id = useId().replace(/:/g, ''),
+    svg = useRef<SVGSVGElement>(null);
+  const [zoom, setZoom] = useState(1),
+    [offset, setOffset] = useState([0, 0]);
+  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(
+      null,
+    ),
+    moved = useRef(false);
+  const cols = nodes.length < 5 ? 2 : 3,
+    width = cols * 157 + 10,
+    height = 94 + Math.ceil(nodes.length / cols) * 108;
+  function point(i: number) {
+    const row = Math.floor(i / cols),
+      c = row % 2 ? cols - 1 - (i % cols) : i % cols;
+    return [82 + c * 157, 75 + row * 108 + (c % 2) * 26];
+  }
+  const vw = width / zoom,
+    vh = height / zoom;
+  function bound(n: number, limit: number) {
+    return Math.min(limit, Math.max(-limit, n));
+  }
+  function pan(dx: number, dy: number) {
+    setOffset(([x, y]) => [
+      bound(x + dx, width * 0.6),
+      bound(y + dy, height * 0.6),
+    ]);
+  }
+  function reset() {
+    setZoom(1);
+    setOffset([0, 0]);
+  }
+  const edges = Array.from(
+    new Map(
+      events
+        .filter((e) => e.source !== null && e.source !== e.node)
+        .map((e) => [e.source + '-' + e.node, e]),
+    ).values(),
+  );
+  const dest = point(active.node),
+    src = point(active.source ?? active.node),
+    t = Math.min(1, fraction * 1.45);
+  const color = colors[active.action] ?? '#527987';
+  return (
+    <div className="vis-canvas">
+      <div className="vis-camera" aria-label="Diagram viewport">
+        <button
+          title="Zoom out"
+          aria-label="Zoom out"
+          disabled={zoom <= 0.75}
+          onClick={() => setZoom((v) => Math.max(0.75, v - 0.25))}
+        >
+          −
+        </button>
+        <output>{Math.round(zoom * 100)}%</output>
+        <button
+          title="Zoom in"
+          aria-label="Zoom in"
+          disabled={zoom >= 3}
+          onClick={() => setZoom((v) => Math.min(3, v + 0.25))}
+        >
+          +
+        </button>
+        <button onClick={reset}>Fit diagram</button>
+      </div>
+      <svg
+        ref={svg}
+        className="vis-diagram"
+        viewBox={`${(width - vw) / 2 + offset[0]} ${(height - vh) / 2 + offset[1]} ${vw} ${vh}`}
+        role="group"
+        aria-label={title}
         tabIndex={0}
-        aria-label={`Inspect ${frame[0]}`}
-        aria-pressed={inspected === i}
-        onClick={() => inspect(i)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          const delta: Record<string, number[]> = {
+            ArrowLeft: [-32, 0],
+            ArrowRight: [32, 0],
+            ArrowUp: [0, -32],
+            ArrowDown: [0, 32],
+          };
+          if (delta[e.key]) {
             e.preventDefault();
-            inspect(i);
+            pan(delta[e.key][0], delta[e.key][1]);
+          } else if (e.key === 'Home') reset();
+        }}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          drag.current = {
+            x: e.clientX,
+            y: e.clientY,
+            ox: offset[0],
+            oy: offset[1],
+          };
+          moved.current = false;
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          const dx = e.clientX - d.x,
+            dy = e.clientY - d.y;
+          if (Math.abs(dx) + Math.abs(dy) > 5) {
+            moved.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const scale = 1 / (svg.current?.getScreenCTM()?.a || 1);
+            setOffset([
+              bound(d.ox - dx * scale, width * 0.6),
+              bound(d.oy - dy * scale, height * 0.6),
+            ]);
           }
         }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
       >
+        <defs>
+          <pattern id={id} width="38" height="18" patternUnits="userSpaceOnUse">
+            <path d="M0 0 38 18m0-18L0 18" className="vis-grid" fill="none" />
+          </pattern>
+        </defs>
         <rect
-          className="vis-hit"
-          x="-63"
-          y="-54"
-          width="126"
-          height="105"
-          rx="14"
-          fill="transparent"
+          x={-width}
+          y={-height}
+          width={width * 3}
+          height={height * 3}
+          fill={`url(#${id})`}
         />
-        <path
-          d="M-47 0 0-20 47 0 0 21Z"
-          className={active ? 'vis-base active' : 'vis-base'}
-        />
-        <path d="m-47 0 47 21 47-21v4L0 25-47 4Z" className="vis-base-edge" />
-        <g
-          opacity={lifecycle && i > index ? 0.42 : 1}
-          transform={`translate(0 ${-4 - lift}) scale(${materialize})`}
-        >
-          <Hardware shape={frame[1]} />
-        </g>
-        {i <= index && (
-          <g transform="translate(35 7)" aria-hidden="true">
-            <circle r="5.5" fill="#28675a" />
+        {edges.map((e) => {
+          const [x, y] = point(e.source!),
+            [u, v] = point(e.node);
+          const on = e.source === active.source && e.node === active.node;
+          return (
             <path
-              d="m-2.5 0 1.5 2 3.6-4"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="1.3"
+              key={e.source + '-' + e.node}
+              d={`M${x} ${y}L${u} ${v}`}
+              className={'vis-line' + (on ? ' reached' : '')}
+              style={on ? { stroke: color } : undefined}
             />
+          );
+        })}
+        {pulse !== undefined && !reduced && active.source !== null && (
+          <circle key={pulse} fill={color} r="5">
+            <animateMotion
+              dur="1.2s"
+              path={`M${src[0]} ${src[1]} L${dest[0]} ${dest[1]}`}
+              fill="freeze"
+            />
+          </circle>
+        )}
+        {active.source !== null && !reduced && t < 1 && (
+          <g
+            transform={`translate(${src[0] + (dest[0] - src[0]) * t} ${src[1] + (dest[1] - src[1]) * t})`}
+            fill={color}
+          >
+            {active.action === 'traffic' ? (
+              <circle r="6" />
+            ) : (
+              <path d="m0-6 8 5-8 6-8-6Z" />
+            )}
           </g>
         )}
-        <text y="45" textAnchor="middle" className="vis-node-label">
-          {frame[0]}
-        </text>
-      </g>
-    );
-  }
-  return (
-    <svg
-      className="vis-diagram"
-      viewBox="0 0 446 195"
-      role="group"
-      aria-label={scene.title}
-    >
-      <defs>
-        <pattern id={id} width="34" height="16" patternUnits="userSpaceOnUse">
-          <path d="M0 0 34 16m0-16L0 16" className="vis-grid" fill="none" />
-        </pattern>
-      </defs>
-      <rect width="446" height="195" rx="12" fill={`url(#${id})`} />
-      {[1, 2].map((i) => (
-        <path
-          key={i}
-          d={flow(source(i), i)}
-          className={i <= index ? 'vis-line reached' : 'vis-line'}
-        />
-      ))}
-      {index > 0 && !reduced && travel < 1 && (
-        <g transform={`translate(${x} ${y})`} className="vis-signal">
-          {scene.flow === 'traffic' ? (
-            <>
-              <circle r="9" opacity=".2" />
-              <circle r="4.5" />
-            </>
-          ) : (
-            <path d="m0-5 8 4-8 5-8-5Z" />
-          )}
-        </g>
-      )}
-      {scene.frames.map(component)}
-    </svg>
+        {nodes.map((n, i) => {
+          const [x, y] = point(i),
+            on = i === active.node;
+          const reveal =
+            !reduced &&
+            on &&
+            ['recover', 'create', 'scale'].includes(active.action)
+              ? 0.76 + 0.24 * t
+              : 1;
+          return (
+            <g
+              key={n.label}
+              className="vis-node"
+              role="button"
+              tabIndex={0}
+              aria-label={'Inspect ' + n.label}
+              aria-pressed={selected === i}
+              transform={`translate(${x} ${y})`}
+              onClick={() => {
+                if (!moved.current) inspect(i);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  inspect(i);
+                }
+              }}
+            >
+              <title>
+                {n.label} · {states[i] ?? n.shape} · Inspect component
+              </title>
+              <rect
+                className="vis-hit"
+                x="-67"
+                y="-49"
+                width="134"
+                height="117"
+                rx="12"
+                fill="transparent"
+              />
+              <path
+                d="M-45 4 0-17 45 4 0 25Z"
+                className={'vis-base' + (on ? ' active' : '')}
+                style={on ? { stroke: color } : undefined}
+              />
+              <path
+                d="m-45 4 45 21 45-21v4L0 30-45 8Z"
+                className="vis-base-edge"
+              />
+              <g transform={`translate(0 -4) scale(${reveal})`}>
+                <Hardware shape={n.shape} />
+              </g>
+              <text y="45" textAnchor="middle" className="vis-node-label">
+                {n.label}
+              </text>
+              <text y="61" textAnchor="middle" className="vis-node-status">
+                {states[i] ?? '·'}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }

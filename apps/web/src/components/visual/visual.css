@@ -263,3 +263,163 @@
     min-height: 0;
   }
 }
+.vis-tabs,
+.vis-operations,
+.vis-camera {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.vis-tabs {
+  border-bottom: 1px solid rgb(var(--ink) / 0.22);
+  padding: 0 0 12px;
+  margin: 0 0 16px;
+}
+.vis-tabs button,
+.vis-camera button,
+.vis-operations button {
+  border: 1px solid rgb(var(--ink) / 0.28);
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 650;
+}
+.vis-tabs [aria-pressed='true'] {
+  background: rgb(var(--ink));
+  color: rgb(var(--surface));
+}
+.vis-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(215px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.vis-theory {
+  padding: 12px 0;
+  min-width: 0;
+}
+.vis-theory h3 {
+  font-size: 1.35rem;
+  margin: 0.5rem 0;
+}
+.vis-theory details {
+  border-top: 1px solid rgb(var(--ink) / 0.2);
+  padding: 0.65rem 0;
+}
+.vis-theory summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.vis-studio select {
+  max-width: 100%;
+  background: rgb(var(--panel));
+  color: inherit;
+  border: 1px solid rgb(var(--ink) / 0.3);
+  border-radius: 7px;
+  padding: 6px;
+}
+.vis-studio pre {
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgb(var(--ink) / 0.065);
+  font-size: 0.82rem;
+}
+.vis-camera {
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+.vis-camera output {
+  min-width: 4ch;
+  text-align: center;
+}
+.vis-canvas {
+  min-width: 0;
+  border-radius: 10px;
+  background: rgb(var(--ink) / 0.025);
+}
+.vis-canvas svg {
+  height: clamp(230px, 34vw, 420px);
+  max-height: 60vh;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.vis-canvas svg:active {
+  cursor: grabbing;
+}
+.vis-node-status {
+  fill: currentColor;
+  font: 10px monospace;
+  paint-order: stroke;
+  stroke: rgb(var(--panel));
+  stroke-width: 3px;
+}
+.vis-timeline {
+  display: grid;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  margin: 14px 0;
+}
+.vis-timeline input {
+  width: 100%;
+  accent-color: var(--teal);
+}
+.vis-steps {
+  display: flex;
+  flex-wrap: wrap;
+}
+.vis-steps button {
+  flex: 1 1 100px;
+  min-height: 38px;
+}
+.vis-operations {
+  padding: 12px 0;
+}
+.vis-operations strong {
+  width: 100%;
+}
+.vis-sandbox label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.vis-studio [hidden] {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .vis-spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .vis-node-label {
+    font-size: 13px;
+  }
+  .vis-steps button {
+    flex-basis: 85px;
+  }
+  .vis-camera button {
+    min-height: 36px;
+  }
+}
+.vis-model {
+  margin: 14px 0;
+}
+.vis-model .concept-controls {
+  padding: 12px;
+  background: rgb(var(--ink) / 0.035);
+}
+.vis-node:focus-visible {
+  outline: 0;
+}
+.vis-head .vis-camera {
+  padding: 0;
+  justify-content: flex-end;
+}
+.vis-theory .section-kicker {
+  text-transform: uppercase;
+}

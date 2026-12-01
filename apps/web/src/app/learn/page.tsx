@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {Fragment, Suspense} from 'react';
 import {useSearchParams} from 'next/navigation';
 import dynamic from 'next/dynamic';
-import {ModeSwitch} from '../../components/visual/mode-switch';
+import {ModeSwitch,useLearningMode} from '../../components/visual/mode-switch';
 const Catalog=dynamic(()=>import('../../components/visual/catalog'));
 import {lessons,lessonGroups} from '@kube/shared';
 import {motion,useReducedMotion} from 'framer-motion';
@@ -15,7 +15,7 @@ function stageTitle(group:{id:string;title:string}){return group.id==='foundatio
 function Lock(){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>}
 export default function MapPage(){return <Suspense fallback={<main className="shell">Loading lessons…</main>}><LearningMap/></Suspense>}
 function LearningMap(){
- const visual=useSearchParams().get('mode')==='visual';
+ const visual=useLearningMode(useSearchParams().get('mode'));
  const {progress,ready}=useProgress();const reduced=useReducedMotion();const current=lessons.findIndex(l=>!progress.completed.includes(l.id));const completed=progress.completed.length;
  return <main className="shell learning quest-page"><GuestWarning/>
   <header className="map-head"><div><Badge>YOUR LEARNING PATH</Badge><h1>Cluster quest<span className="quest-title-dot">.</span></h1><p>Follow the trail, unlock Kubernetes milestones and master your cluster.</p><div className="quest-overview"><span>{completed} of {lessons.length} milestones</span><span>✦ {xpOf(progress)} XP earned</span></div></div><div className="xp-panel"><ProgressRing value={Math.round(completed/lessons.length*100)}/><strong>{xpOf(progress)} XP</strong></div></header>
@@ -29,7 +29,7 @@ function LearningMap(){
     const lower=`M${x} 50 C${x} 77 50 77 50 100`;
     return <Fragment key={l.id}>{group&&group.lessonIds[0]===l.id&&<div className={'quest-stage-divider stage-'+group.id} id={`stage-${group.id}`}><h2>{stageTitle(group)}</h2><span>{group.lessonIds.length} lessons</span></div>}<article className={'maze-row '+side+(done?' maze-done':active?' maze-active':' maze-locked')}>
       <div className="maze-track" aria-hidden="true"><svg className="maze-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={upper+' '+lower} className="maze-path-base" vectorEffect="non-scaling-stroke"/>{(done||active)&&<path d={done?upper+' '+lower:upper} className="maze-path-filled" vectorEffect="non-scaling-stroke"/>}{active&&<path d={upper} className="maze-path-flow" vectorEffect="non-scaling-stroke"/>}</svg><div className="maze-node-position" style={{left:x+'%'}}><div className="maze-node">{done?'✓':active?'⬡':<Lock/>}</div><span className="maze-step">{String(i+1).padStart(2,'0')}</span></div></div>
-      <motion.div className="maze-card-wrap" initial={reduced?false:{opacity:.45,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={reduced?{duration:0}:{duration:.45,delay:(i%3)*.075,ease:[.22,1,.36,1]}}><div className="quest-copy maze-card"><div className="maze-card-top"><Badge tone={done?'success':active?'warning':'neutral'}>{done?'Completed':active?'Current quest':'Locked'}</Badge><span className="maze-xp">+{l.xp} XP</span></div><h2>{l.title}</h2><p>{l.summary}</p>{ready&&(done||active)?<Link className="primary maze-action" href={`/learn/${l.id}`}>{done?'Replay lesson':'Begin quest'} <span aria-hidden="true">→</span></Link>:<span className="maze-lock-text"><Lock/> Complete the previous milestone</span>}{!l.steps.length&&<small>Coming in a future phase</small>}</div></motion.div>
+      <motion.div className="maze-card-wrap" initial={reduced?false:{opacity:.45,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={reduced?{duration:0}:{duration:.45,delay:(i%3)*.075,ease:[.22,1,.36,1]}}><div className="quest-copy maze-card"><div className="maze-card-top"><Badge tone={done?'success':active?'warning':'neutral'}>{done?'Completed':active?'Current quest':'Locked'}</Badge><span className="maze-xp">+{l.xp} XP</span></div><h2>{l.title}</h2><p>{l.summary}</p>{ready&&(done||active)?<Link className="primary maze-action" href={`/learn/${l.id}?mode=guided`}>{done?'Replay lesson':'Begin quest'} <span aria-hidden="true">→</span></Link>:<span className="maze-lock-text"><Lock/> Complete the previous milestone</span>}{!l.steps.length&&<small>Coming in a future phase</small>}</div></motion.div>
       {active&&<div className="maze-mascot"><Mascot expression="happy"/><span>You are here!</span></div>}
     </article></Fragment>
    })}

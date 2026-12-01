@@ -16,6 +16,7 @@ model User {
  reviews ReviewSchedule[]
  playground PlaygroundStats?
  timezone String @default("UTC")
+ learningMode String @default("guided")
  optIn Boolean @default(false)
  progress Progress[]
  attempts QuizAttempt[]

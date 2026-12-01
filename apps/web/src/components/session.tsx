@@ -3,7 +3,7 @@ import {useEffect,useSyncExternalStore} from 'react';
 import {api} from './api';
 export type LessonProgress={lessonId:string;position:number;completedAt:string|null;xp:number};
 export type Score={challengeId:string;stars:number;commands:number;hints:number};
-export type Profile={id:string;email:string;name?:string|null;picture?:string|null;xp:number;level:number;optIn:boolean;progress:LessonProgress[];badges:{badgeId:string;badge:{title:string}}[];streak?:{count:number}|null;challengeScores?:Score[];reviews?:{lessonId:string;stage:number;reviewedAt:string}[];playground?:{commands:number;successful:number}|null;_count?:{attempts:number};correctAttempts?:number};
+export type Profile={id:string;email:string;name?:string|null;picture?:string|null;xp:number;level:number;optIn:boolean;learningMode?:'guided'|'visual';progress:LessonProgress[];badges:{badgeId:string;badge:{title:string}}[];streak?:{count:number}|null;challengeScores?:Score[];reviews?:{lessonId:string;stage:number;reviewedAt:string}[];playground?:{commands:number;successful:number}|null;_count?:{attempts:number};correctAttempts?:number};
 type Session={status:'loading'|'guest'|'signed-in'|'error';profile:Profile|null};
 const initial:Session={status:'loading',profile:null};let current=initial;
 const listeners=new Set<()=>void>();let fetching:Promise<void>|undefined;let generation=0;

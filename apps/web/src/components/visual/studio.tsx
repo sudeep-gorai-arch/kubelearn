@@ -3,15 +3,37 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Diagram } from './diagram';
 import { scenes } from './scenes';
+import { sequenceFor } from './sequence';
+import { ConceptLab } from '../concept-lab';
+import { ClusterLab } from './cluster-lab';
+import { useMemo } from 'react';
 import './visual.css';
 
 const frameMs = 4800;
-const tutorialKey = 'kubelearn.visual.tutorial.v1';
+const tutorialKey = 'kubelearn.visual.tutorial.v2';
 let dismissed = false;
 
-export default function Studio({ lessonId }: { lessonId: string }) {
+export default function Studio({
+  lessonId,
+  position,
+  memory,
+}: {
+  lessonId: string;
+  position?: number;
+  memory?: Map<string, number>;
+}) {
   const scene = scenes[lessonId];
-  const [time, setTime] = useState(0),
+  const sequence = useMemo(
+    () => sequenceFor(lessonId, position),
+    [lessonId, position],
+  );
+  const slot = lessonId + '.' + (position ?? 'preview');
+  const [tab, setTab] = useState<'walkthrough' | 'practice' | 'sandbox'>(
+    'walkthrough',
+  );
+  const [independent, setIndependent] = useState(false);
+  const [visited, setVisited] = useState({ practice: false, sandbox: false });
+  const [time, setTime] = useState(() => memory?.get(slot) ?? 0),
     [playing, setPlaying] = useState(false),
     [speed, setSpeed] = useState(1);
   const [selected, select] = useState<number | null>(null),
@@ -21,9 +43,25 @@ export default function Studio({ lessonId }: { lessonId: string }) {
     dialog = useRef<HTMLDialogElement>(null);
   const help = useRef<HTMLButtonElement>(null),
     title = useId();
-  const duration = scene.frames.length * frameMs,
-    index = Math.min(scene.frames.length - 1, Math.floor(time / frameMs));
-  const inspected = scene.frames[selected ?? index];
+  const duration = sequence.length * frameMs,
+    index = Math.min(sequence.length - 1, Math.floor(time / frameMs));
+  const event = sequence[index].event,
+    chapter = sequence[index].chapter.step;
+  const states: Record<number, string> = {};
+  sequence.slice(0, index + 1).forEach((s) => {
+    states[s.event.node] = s.event.status;
+  });
+  const inspected =
+    selected === null
+      ? event
+      : (sequence
+          .slice(0, index + 1)
+          .reverse()
+          .find((s) => s.event.node === selected)?.event ??
+        scene.events.find((e) => e.node === selected)!);
+  useEffect(() => {
+    memory?.set(slot, time);
+  }, [time, memory, slot]);
   useEffect(() => {
     if (!playing) return;
     let last = performance.now(),
@@ -60,7 +98,10 @@ export default function Studio({ lessonId }: { lessonId: string }) {
     if (seen) return;
     // Defer to the existing guest notice if it is already open.
     const timer = window.setInterval(() => {
-      if (dismissed) { window.clearInterval(timer); return; }
+      if (dismissed) {
+        window.clearInterval(timer);
+        return;
+      }
       if (document.querySelector('dialog[open]')) return;
       setPlaying(false);
       dialog.current?.showModal();
@@ -76,7 +117,7 @@ export default function Studio({ lessonId }: { lessonId: string }) {
   function move(i: number) {
     setPlaying(false);
     select(null);
-    setTime(Math.max(0, Math.min(i, scene.frames.length - 1)) * frameMs);
+    setTime(Math.max(0, Math.min(i, sequence.length - 1)) * frameMs);
   }
   function play() {
     if (finished) setTime(0);
@@ -156,91 +197,184 @@ export default function Studio({ lessonId }: { lessonId: string }) {
           <span className="section-kicker">Visual Learn</span>
           <h2>{scene.title}</h2>
         </div>
-        <button className="vis-button" onClick={openHelp} ref={help}>
-          Help
-        </button>
-      </header>
-      <div className="vis-stage">
-        <Diagram
-          scene={scene}
-          index={index}
-          fraction={Math.min(1, (time - index * frameMs) / frameMs)}
-          reduced={Boolean(reduced)}
-          inspected={selected}
-          inspect={(i) => {
-            setPlaying(false);
-            select(i);
-          }}
-        />
-        <div className="vis-readout">
-          <span>
-            {selected === null ? 'Step ' + (index + 1) + ' / 3' : 'Inspecting'}
-          </span>
-          <strong>{inspected[0]}</strong>
-          <code>{inspected[2]}</code>
-        </div>
-      </div>
-      <p className="vis-caption" aria-live={playing ? 'off' : 'polite'}>
-        {inspected[3]}
-      </p>
-      <div className="vis-steps" aria-label="Scene steps">
-        {scene.frames.map((f, i) => (
+        <div className="vis-camera">
+          {' '}
           <button
-            key={f[0]}
-            aria-current={i === index ? 'step' : undefined}
-            onClick={() => move(i)}
+            onClick={() => void fullscreen()}
+            aria-pressed={expanded || fallback}
           >
-            <span>{i + 1}</span>
-            {f[0]}
+            {expanded || fallback ? 'Exit fullscreen' : 'Fullscreen'}
+          </button>
+          <button className="vis-button" onClick={openHelp} ref={help}>
+            Help
+          </button>
+        </div>
+      </header>
+      <nav className="vis-tabs" aria-label="Visual workspace">
+        {(['walkthrough', 'practice', 'sandbox'] as const).map((v, i) => (
+          <button
+            key={v}
+            aria-pressed={tab === v}
+            onClick={() => {
+              setPlaying(false);
+              if (v !== 'walkthrough')
+                setVisited((prev) => ({ ...prev, [v]: true }));
+              setTab(v);
+            }}
+          >
+            {['Walkthrough', 'Module practice', 'Cluster sandbox'][i]}
           </button>
         ))}
-      </div>
-      <div className="vis-controls" aria-label="Playback controls">
-        <button className="vis-play" onClick={play}>
-          {playing && !finished ? 'Pause' : 'Play'}
-        </button>
-        <button
-          onClick={() => {
-            setTime(0);
-            select(null);
-            setPlaying(true);
-          }}
-        >
-          Replay
-        </button>
-        <button
-          disabled={index === 0}
-          onClick={() => move(index - 1)}
-          aria-label="Previous scene step"
-        >
-          ←
-        </button>
-        <button
-          disabled={index === 2}
-          onClick={() => move(index + 1)}
-          aria-label="Next scene step"
-        >
-          →
-        </button>
-        <label>
-          Speed{' '}
-          <select
-            value={speed}
-            onChange={(e) => setSpeed(Number(e.target.value))}
-          >
-            {[0.5, 1, 1.5, 2].map((n) => (
-              <option key={n} value={n}>
-                {n}×
-              </option>
-            ))}
-          </select>
+      </nav>
+      {visited.practice && (
+        <div hidden={tab !== 'practice'}>
+          <label>
+            Exercise{' '}
+            <select
+              value={independent ? 'independent' : 'guided'}
+              onChange={(e) => setIndependent(e.target.value === 'independent')}
+            >
+              <option value="guided">Guided scenario</option>
+              <option value="independent">Independent objective</option>
+            </select>
+          </label>
+          <p>Practice locally. Earn lesson XP through the assessed lesson.</p>
+          <ConceptLab
+            key={String(independent)}
+            visual
+            practiceOnly
+            quizId=""
+            onPass={() => {}}
+            step={{
+              title: scene.title,
+              type: 'concept-lab',
+              labId: lessonId,
+              mode: independent ? 'independent' : 'guided',
+            }}
+          />
+        </div>
+      )}
+      <div hidden={tab !== 'sandbox'}>{visited.sandbox && <ClusterLab />}</div>
+      <div hidden={tab !== 'walkthrough'}>
+        <div className="vis-spread">
+          <div className="vis-stage">
+            <Diagram
+              title={scene.title}
+              nodes={scene.nodes}
+              events={scene.events}
+              active={event}
+              states={states}
+              fraction={Math.min(1, (time - index * frameMs) / frameMs)}
+              reduced={Boolean(reduced)}
+              selected={selected}
+              inspect={(i) => {
+                setPlaying(false);
+                select((chosen) => (chosen === i ? null : i));
+              }}
+            />
+            <div className="vis-readout">
+              <span>
+                {selected === null
+                  ? 'Step ' + (index + 1) + ' / ' + sequence.length
+                  : 'Inspecting'}
+              </span>
+              <strong>{scene.nodes[inspected.node].label}</strong>
+              <code>{inspected.status}</code>
+            </div>
+          </div>
+          <aside className="vis-theory">
+            <span className="section-kicker">
+              {selected === null ? 'Theory' : 'Component inspector'}
+            </span>
+            <h3>
+              {selected === null
+                ? chapter.title
+                : scene.nodes[inspected.node].label}
+            </h3>
+            <p className="vis-caption" aria-live={playing ? 'off' : 'polite'}>
+              {inspected.body}
+            </p>
+            <details>
+              <summary>Read theory section</summary>
+              <p>{chapter.body}</p>
+            </details>
+            <details>
+              <summary>Command and YAML</summary>
+              <pre>{scene.command}</pre>
+              <small>Manifest excerpt</small>
+              <pre>{scene.yaml}</pre>
+            </details>
+          </aside>
+        </div>
+        <label className="vis-timeline">
+          Playback timeline
+          <input
+            type="range"
+            min={0}
+            max={duration}
+            step={80}
+            value={time}
+            aria-valuetext={'Step ' + (index + 1) + ' of ' + sequence.length}
+            onChange={(e) => {
+              setPlaying(false);
+              select(null);
+              setTime(Number(e.target.value));
+            }}
+          />
         </label>
-        <button
-          onClick={() => void fullscreen()}
-          aria-pressed={expanded || fallback}
-        >
-          {expanded || fallback ? 'Exit fullscreen' : 'Fullscreen'}
-        </button>
+        <div className="vis-steps" aria-label="Scene steps">
+          {sequence.map((stage, i) => (
+            <button
+              key={i}
+              aria-current={i === index ? 'step' : undefined}
+              onClick={() => move(i)}
+            >
+              <span>{i + 1}</span>
+              {scene.nodes[stage.event.node].label}
+            </button>
+          ))}
+        </div>
+        <div className="vis-controls" aria-label="Playback controls">
+          <button className="vis-play" onClick={play}>
+            {playing && !finished ? 'Pause' : 'Play'}
+          </button>
+          <button
+            onClick={() => {
+              setTime(0);
+              select(null);
+              setPlaying(true);
+            }}
+          >
+            Replay
+          </button>
+          <button
+            disabled={index === 0}
+            onClick={() => move(index - 1)}
+            aria-label="Previous scene step"
+          >
+            ←
+          </button>
+          <button
+            disabled={index === sequence.length - 1}
+            onClick={() => move(index + 1)}
+            aria-label="Next scene step"
+          >
+            →
+          </button>
+          <label>
+            Speed{' '}
+            <select
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+            >
+              {[0.5, 1, 1.5, 2].map((n) => (
+                <option key={n} value={n}>
+                  {n}×
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
       <dialog
         ref={dialog}
@@ -251,12 +385,14 @@ export default function Studio({ lessonId }: { lessonId: string }) {
         <div className="modal-content">
           <h2 id={title}>Explore a visual lesson</h2>
           <p>
-            Press Play to follow the sequence, or choose a numbered step. Select
-            a component to pause and inspect its role.
+            Play or scrub the timeline to follow the theory. Drag the diagram or
+            focus it and use arrow keys to pan. Zoom in to inspect a resource.
+            Select a component to pause and inspect its role.
           </p>
           <p>
-            Use the speed control to set the pace. Complete the lesson’s quizzes
-            and practicals to earn its XP once across both modes.
+            Try the module objective or select a resource in Cluster sandbox to
+            change its state. Complete the lesson’s quizzes and practicals to
+            earn its XP once across both modes.
           </p>
           <form method="dialog">
             <button className="primary">Got it</button>
