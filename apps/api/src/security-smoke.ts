@@ -1,3 +1,4 @@
+import {demoManifest} from '@kube/shared';
 // Runs only against the disposable PostgreSQL service in security CI.
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -46,11 +47,21 @@ try{
  assert.equal((await a.post('/me/library/bookmark').send({lessonId:'pods',saved:false})).status,200);
  assert.deepEqual((await a.get('/me/library')).body.bookmarks,[]);
  assert.equal((await a.post('/me/library/bookmark').send({lessonId:'containers',saved:true})).status,200);
+ await db.progress.update({where:{userId_lessonId:{userId:id,lessonId:'containers'}},data:{completedAt:new Date(Date.now()-2*86400000)}});
+ for(const [stage,days] of [1,3,7].entries()){
+  if(stage>0)await db.reviewSchedule.update({where:{userId_lessonId:{userId:id,lessonId:'containers'}},data:{reviewedAt:new Date(Date.now()-days*86400000-1000)}});
+  assert.equal((await a.post('/me/review').send({lessonId:'containers'})).status,200);
+  assert.equal((await a.get('/me')).body.reviews[0].stage,stage+1);
+  assert.equal((await a.post('/me/review').send({lessonId:'containers'})).status,409);
+ }
  const position=await a.post('/progress').send({lessonId:'containers',position:1});assert.equal(position.status,200);assert.deepEqual(position.body,{position:1,award:0});
  assert.equal((await a.get('/me')).body.xp,100);assert.equal((await a.get('/me')).body.progress.find((p:{lessonId:string})=>p.lessonId==='containers').position,1);
  assert.equal((await a.post('/progress').send({lessonId:'containers',position:999})).status,400);
  assert.equal((await a.post('/me/playground').send({ok:true})).status,200);
- assert.equal((await a.post('/me/challenge').send({challengeId:'image',commands:2,hints:0})).status,200);
+ const operations=[{command:'kubectl get pods'},{command:'kubectl apply -f -',yaml:demoManifest}];
+ assert.equal((await a.post('/me/challenge').send({challengeId:'image',commands:2,hints:0,operations})).status,200);
+ assert.equal((await a.get('/me')).body.challengeScores[0].stars,3);
+ assert.equal((await b.get('/me')).body.challengeScores.length,0);
  assert.equal((await a.get('/me')).body.playground.commands,1);
  assert.equal((await b.get('/me')).body.progress.length,0);
  assert.equal((await a.post('/me/delete').send({confirm:'wrong'})).status,400);
