@@ -8,3 +8,6 @@ it('readiness checks the database and deduplicates repeated probes',async()=>{le
 it('readiness returns a generic failure without exposing database errors',async()=>{const db={$queryRaw:async()=>{throw Error('private connection details')}} as unknown as PrismaClient;const probe=createApp(db,'test-secret-'.repeat(4));const r=await request(probe).get('/ready');expect(r.status).toBe(503);expect(r.body).toEqual({ok:false,backend:'up',database:'unavailable'});expect((await request(probe).get('/health')).status).toBe(200)});
 
 for(const section of ['core','practice','badges','quiz'])it('dashboard '+section+' requires authentication',async()=>{const r=await request(app).get('/me/dashboard/'+section);expect(r.status).toBe(401);expect(r.headers['cache-control']).toBe('no-store')});
+
+for(const path of ['/me/library','/me/activity'])it('requires auth for '+path,async()=>expect((await request(app).get(path)).status).toBe(401));
+for(const [path,body] of [['/me/library/bookmark',{lessonId:'pods',saved:true}],['/me/weekly-goal',{days:5}]] as const)it('requires auth for '+path,async()=>expect((await request(app).post(path).send(body)).status).toBe(401));

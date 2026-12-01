@@ -1,7 +1,7 @@
 name: Security database compatibility
 on:
   push:
-    branches: [main, security/launch-hardening, fix/profile-progressive-loading, fix/phase-one-performance]
+    branches: [main, security/launch-hardening, fix/profile-progressive-loading, fix/phase-one-performance, feature/phase-two-learning]
     paths: ['apps/api/**', 'packages/shared/**', 'package.json', 'package-lock.json', '.github/workflows/security-db.yml']
 permissions:
   contents: read

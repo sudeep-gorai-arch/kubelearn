@@ -35,6 +35,17 @@ try{
    assert.equal((await request(app).get('/me/dashboard/'+section)).status,401);
  }
 
+ const activity=await a.get('/me/activity');assert.equal(activity.status,200);assert.equal(activity.body.id,id);assert.equal(activity.body.cells.length,84);assert.equal(activity.body.cells.reduce((n:number,c:{count:number})=>n+c.count,0),5);assert.equal(activity.body.goal,5);
+ assert.equal((await b.get('/me/activity')).body.activeDays,0);
+ assert.equal((await a.post('/me/weekly-goal').send({days:8})).status,400);
+ assert.equal((await a.post('/me/weekly-goal').send({days:3})).status,200);
+ assert.equal((await a.get('/me/activity')).body.goal,3);assert.equal((await b.get('/me/activity')).body.goal,5);
+ assert.equal((await a.post('/me/library/bookmark').send({lessonId:'missing',saved:true})).status,400);
+ for(let i=0;i<2;i++)assert.equal((await a.post('/me/library/bookmark').send({lessonId:'pods',saved:true})).status,200);
+ assert.deepEqual((await a.get('/me/library')).body.bookmarks,['pods']);assert.deepEqual((await b.get('/me/library')).body.bookmarks,[]);
+ assert.equal((await a.post('/me/library/bookmark').send({lessonId:'pods',saved:false})).status,200);
+ assert.deepEqual((await a.get('/me/library')).body.bookmarks,[]);
+ assert.equal((await a.post('/me/library/bookmark').send({lessonId:'containers',saved:true})).status,200);
  const position=await a.post('/progress').send({lessonId:'containers',position:1});assert.equal(position.status,200);assert.deepEqual(position.body,{position:1,award:0});
  assert.equal((await a.get('/me')).body.xp,100);assert.equal((await a.get('/me')).body.progress.find((p:{lessonId:string})=>p.lessonId==='containers').position,1);
  assert.equal((await a.post('/progress').send({lessonId:'containers',position:999})).status,400);
@@ -45,7 +56,8 @@ try{
  assert.equal((await a.post('/me/delete').send({confirm:'wrong'})).status,400);
  assert.equal((await a.post('/me/reset').send({confirm:'RESET'})).status,200);
  const reset=await a.get('/me');assert.equal(reset.status,200);assert.equal(reset.body.progress.length,0);assert.equal(reset.body.playground,null);assert.equal(reset.body.challengeScores.length,0);
- assert.equal((await a.post('/me/delete').send({confirm:'DELETE'})).status,200);
+ assert.equal((await a.get('/me/activity')).body.activeDays,0);assert.deepEqual((await a.get('/me/library')).body.bookmarks,['containers']);assert.equal((await a.get('/me/activity')).body.goal,3);
+ assert.equal((await a.post('/me/delete').send({confirm:'DELETE'})).status,200);assert.equal(await db.learningBookmark.count({where:{userId:id}}),0);
  assert.equal((await a.get('/me')).status,401);
  assert.equal(await db.user.count({where:{id}}),0);
  assert.equal(await db.user.count({where:{id:other}}),1);

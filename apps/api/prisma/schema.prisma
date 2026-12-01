@@ -23,6 +23,8 @@ model User {
  badges UserBadge[]
  streak Streak?
  sessions Session[]
+ bookmarks LearningBookmark[]
+ weeklyGoal Int @default(5)
 }
 model Session {
  id String @id @default(uuid())
@@ -48,6 +50,7 @@ model QuizAttempt {
  correct Boolean
  createdAt DateTime @default(now())
  @@index([userId,quizId,correct])
+ @@index([userId,createdAt])
 }
 model Badge {
  id String @id
@@ -91,4 +94,11 @@ model PlaygroundStats {
  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
  commands Int @default(0)
  successful Int @default(0)
+}
+
+model LearningBookmark {
+ userId String
+ lessonId String
+ user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+ @@id([userId,lessonId])
 }
