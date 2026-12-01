@@ -19,7 +19,7 @@ function ReviewPage(){
  useEffect(()=>{if(validTopic){setMode('practice');setTopic(validTopic);setIndex(0);setPassed(false);setPracticeComplete(false)}},[validTopic]);
  const lesson=lessons.find(l=>l.id===(mode==='practice'?topic:due[0]));
  const questions=lesson?revisionQuestions(lesson):[],step=questions[index];
- const waiting=session.status==='loading'||session.partial&&mode==='due';
+ const waiting=session.status==='loading'||session.partial&&mode==='due'&&!session.refreshError;
  function choose(nextMode:'due'|'practice',nextTopic=topic){if(inFlight.current)return;setMode(nextMode);setTopic(nextTopic);setIndex(0);setPassed(false);setPracticeComplete(false);setError('')}
  async function next(){
   if(!lesson||!passed||inFlight.current)return;

@@ -7,7 +7,7 @@ export function ActivityPanel(){
  const session=useSession(),id=session.profile?.id;
  const [data,setData]=useState<Activity|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0),[busy,setBusy]=useState(false),[selected,setSelected]=useState<string|null>(null);
  useEffect(()=>{let active=true;setData(null);setError('');if(session.status==='signed-in'&&id)void api<Activity>('/me/activity').then(a=>{if(active&&a.id===id)setData(a)}).catch(()=>{if(active)setError('Could not load your learning activity.')});return()=>{active=false}},[session.status,id,retry]);
- async function goal(days:number){if(!data||busy)return;setBusy(true);setError('');try{const r=await accountWrite<{days:number}>('/me/weekly-goal',{days},false);if(sessionSnapshot().profile?.id===id)setData(old=>old?.id===id?{...old,goal:r.days}:old)}catch{setError('Could not save your weekly goal. Please retry.')}finally{setBusy(false)}}
+ async function goal(days:number){if(!data||busy)return;setBusy(true);setError('');try{const r=await accountWrite<{days:number}>('/me/weekly-goal',{days},false);if(sessionSnapshot().profile?.id===id)setData(old=>old&&old.id===id?{...old,goal:r.days}:old)}catch{setError('Could not save your weekly goal. Please retry.')}finally{setBusy(false)}}
  const current=data?.id===id?data:null;
  const chosen=current?.cells.find(c=>c.day===selected)??current?.cells.at(-1);
  const recent=current?.cells.filter(c=>c.count>0).slice(-5).reverse()??[];
