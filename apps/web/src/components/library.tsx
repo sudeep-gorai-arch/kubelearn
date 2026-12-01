@@ -18,7 +18,7 @@ export function Library(){
  const [accountBookmarks,setAccountBookmarks]=useState<{id:string;ids:string[]}|null>(null),[guestIds,setGuestIds]=useState(()=>guestBookmarks),[error,setError]=useState(''),[retry,setRetry]=useState(0),[busy,setBusy]=useState<string|null>(null);
  const signed=session.status==='signed-in'&&!!id;
  const loaded=session.status==='guest'||signed&&accountBookmarks?.id===id;
- const bookmarks=session.status==='guest'?guestIds:signed&&accountBookmarks?.id===id?accountBookmarks.ids:[];
+ const bookmarks=session.status==='guest'?guestIds:signed&&accountBookmarks&&accountBookmarks.id===id?accountBookmarks.ids:[];
  useEffect(()=>{
   let active=true;
   if(session.status==='signed-in'&&id)void api<{id:string;bookmarks:string[]}>('/me/library').then(data=>{if(active&&data.id===id){setAccountBookmarks({id,ids:data.bookmarks});setError('')}}).catch(()=>{if(active)setError('Could not load bookmarks. Retry to reconnect.')});
