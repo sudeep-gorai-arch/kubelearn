@@ -57,7 +57,11 @@ export function refreshSession(scope:'core'|'full'='full'):Promise<void>{
    else if(current.status!=='signed-in')emit({status:'error',profile:null,dashboard:current.dashboard});
    else emit({...current,refreshError:true});
   }finally{fetching=undefined;fetchScope=undefined}
- })();return fetching
+ })().then(async()=>{
+   // A successful write invalidates older reads. If it raced a full profile
+   // load, reconcile again rather than leaving partially loaded cards stuck.
+   if(scope==='full'&&epoch===generation&&revision!==profileRevision&&current.status==='signed-in')await refreshSession('full');
+ });return fetching
 }
 export function SessionBootstrap(){
  const pathname=usePathname();
