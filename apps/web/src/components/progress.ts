@@ -1,7 +1,7 @@
 'use client';
 import {useSyncExternalStore,useState} from 'react';
 import {lessons,type Lesson} from '@kube/shared';
-import {accountWrite,sessionSnapshot,useSession} from './session';
+import {accountWrite,saveAccountPosition,sessionSnapshot,useSession} from './session';
 export type Progress={completed:string[];positions:Record<string,number>};
 const empty:Progress={completed:[],positions:{}};
 let guest=empty;const listeners=new Set<()=>void>();
@@ -11,6 +11,15 @@ export function profileProgress():Progress{const s=sessionSnapshot();if(s.status
 export const storage={read:profileProgress,write(value:Progress){guest=value;listeners.forEach(fn=>fn());return true}};
 export const xpOf=(p:Progress)=>lessons.filter(l=>p.completed.includes(l.id)).reduce((n,l)=>n+l.xp,0);
 export function useProgress(){const session=useSession(),temporary=useSyncExternalStore(subscribe,guestSnapshot,()=>empty),[warning,setWarning]=useState(false);const progress=session.status==='signed-in'?profileProgress():temporary;const ready=session.status==='guest'||session.status==='signed-in'||session.status==='error';
+ async function savePosition(lesson:Lesson,position:number):Promise<boolean>{
+   if(session.status==='guest'){
+     const old=guestSnapshot();storage.write({...old,positions:{...old.positions,[lesson.id]:position}});return true;
+   }
+   if(session.status==='signed-in'){
+     try{await saveAccountPosition(lesson.id,position);return true}catch{return false}
+   }
+   return false;
+ }
  async function saveLesson(lesson:Lesson,position:number,complete=false):Promise<{award:number}|false>{
    setWarning(false);
    if(session.status==='guest'){
@@ -23,4 +32,4 @@ export function useProgress(){const session=useSession(),temporary=useSyncExtern
    }
    setWarning(true);return false;
  }
- return {progress,ready,warning,saveLesson}}
+ return {progress,ready,warning,saveLesson,savePosition,canSave:session.status==='signed-in'||session.status==='guest'}}
