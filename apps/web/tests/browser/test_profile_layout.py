@@ -16,7 +16,7 @@ class ProfileLayoutTest(unittest.TestCase):
                 page = browser.new_page()
                 # Keep the core profile request pending while measuring the skeleton.
                 pending_reads = []
-                page.route("**/me/dashboard/core", pending_reads.append)
+                page.route("**/me/dashboard/core", lambda route: pending_reads.append(route))
                 page.goto(base_url.rstrip("/") + "/profile", wait_until="domcontentloaded")
                 placeholder = page.locator(".dashboard-identity-placeholder")
                 placeholder.wait_for(state="visible")
