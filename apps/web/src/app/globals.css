@@ -693,3 +693,9 @@ p{color:rgb(var(--muted))}
 
 /* Keyboard navigation bypasses repeated site navigation. */
 .skip-link{position:fixed;top:12px;left:12px;z-index:9999;transform:translateY(-200%);background:#fff;color:#111;padding:12px 18px;border:2px solid #2563eb;border-radius:8px;font-weight:600}.skip-link:focus{transform:translateY(0)}
+
+.dark .lab-workspace .cm-editor,
+.dark .lab-workspace .cm-gutters { background-color: #192127; }
+.dark .lab-workspace .cm-gutters { color: #acb7c4; }
+.dark .lab-workspace .cm-activeLine,
+.dark .lab-workspace .cm-activeLineGutter { background-color: #202730; }
