@@ -699,4 +699,4 @@ p{color:rgb(var(--muted))}
 .dark .lab-workspace .cm-gutters { color: #acb7c4; }
 .dark .lab-workspace .cm-activeLine,
 .dark .lab-workspace .cm-activeLineGutter { background-color: #202730; }
-:root:not(.dark) .sim-pods > .lab-empty { color: #38585b; }
+:root:not(.dark) .sim-pods > .lab-empty { color: #254447; opacity: 1; }
