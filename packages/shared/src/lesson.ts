@@ -28,3 +28,7 @@ const originalLessons=[...expanded.foundation,pods,replicasets,deployments,servi
 export const lessons=z.array(lessonSchema).parse(originalLessons.map(l=>({...l,steps:[...l.steps,...(['demo','guided','independent'] as const).map(mode=>({type:'concept-lab',mode,labId:l.id,title:mode==='demo'?'Interactive demonstration: '+labModels[l.id].title:mode==='guided'?'Guided practical: '+labModels[l.id].title:'Independent practical assessment'}))]})));
 
 export function checkManifest(source:string,solution:string){try{if(source.length>16384)return false;const a=parseDocument(source,{uniqueKeys:true}),b=parseDocument(solution);if(a.errors.length)return false;const normalize=(x:any):any=>Array.isArray(x)?x.map(normalize):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,normalize(x[k])])):x;return JSON.stringify(normalize(a.toJS({maxAliasCount:0})))===JSON.stringify(normalize(b.toJS({maxAliasCount:0})));}catch{return false}}
+
+export function lessonUnlocked(id:string,completed:string[]){
+ return completed.includes(id)||lessons.find(lesson=>!completed.includes(lesson.id))?.id===id;
+}

@@ -139,14 +139,14 @@ p{color:rgb(var(--muted))}
 .site-nav-links a{font-size:.88rem;font-weight:650;padding:9px 4px;white-space:nowrap;border-bottom:2px solid transparent}
 .site-nav-links a[aria-current=page]{color:rgb(var(--accent));border-color:var(--teal)}
 .site-nav-actions{gap:10px}.site-nav-actions .outline-button{padding:9px 12px;font-size:.8rem}
-.login-link{background:var(--teal);color:#102e32;padding:11px 18px;border-radius:12px;font-weight:750;white-space:nowrap}
+.login-link{background:var(--teal);color:#09272a;padding:11px 18px;border-radius:12px;font-weight:750;white-space:nowrap}
 .login-link:hover{background:#69d4c0}
 .shell>.nav{justify-content:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:22px;font-size:.88rem;font-weight:650}
 .shell>.nav .outline-button{margin-left:auto}.shell>.nav .brand{font-size:1.12rem}
 .panel,.quest-copy{background:rgb(var(--panel));color:rgb(var(--ink));border:1px solid var(--line);box-shadow:var(--shadow)}
 .panel{padding:clamp(18px,2.5vw,34px);border-radius:22px}
 .primary,.outline-button{transition:background .18s,transform .18s,border-color .18s;min-height:44px}
-.primary,.dark .primary{background:var(--teal);color:#102e32;border:1px solid var(--teal);box-shadow:none}
+.primary,.dark .primary{background:var(--teal);color:#09272a;border:1px solid var(--teal);box-shadow:none}
 .primary:hover,.dark .primary:hover{background:#69d4c0;box-shadow:none;transform:translateY(-2px)}
 .outline-button{border-color:var(--line);background:rgb(var(--panel));color:rgb(var(--ink))}
 .outline-button:hover{border-color:var(--teal);background:var(--soft-teal)}
@@ -214,11 +214,11 @@ p{color:rgb(var(--muted))}
 @media(prefers-reduced-motion:reduce){.primary,.outline-button,.hero-actions a{transition:none;transform:none!important}}
 
 /* Clearly actionable feature card links, matching KubeLearn's shared buttons. */
-.home-feature .feature-link{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;width:fit-content;max-width:100%;gap:10px;margin-top:auto;min-height:44px;padding:11px 20px;border:1px solid var(--teal);border-radius:999px;background:var(--teal);color:#102e32;font-size:.9rem;font-weight:750;text-decoration:none;transition:background .18s,transform .18s,box-shadow .18s}
+.home-feature .feature-link{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;width:fit-content;max-width:100%;gap:10px;margin-top:auto;min-height:44px;padding:11px 20px;border:1px solid var(--teal);border-radius:999px;background:var(--teal);color:#09272a;font-size:.9rem;font-weight:750;text-decoration:none;transition:background .18s,transform .18s,box-shadow .18s}
 .home-feature .feature-link:hover{background:#69d4c0;border-color:#69d4c0;text-decoration:none;transform:translateY(-2px);box-shadow:0 5px 14px #26465320}
 .home-feature .feature-link:focus-visible{outline:3px solid var(--coral);outline-offset:4px}
 .home-feature .feature-link span{font-size:1.1rem;line-height:1}
-.dark .home-feature .feature-link{background:#69d4c0;border-color:#69d4c0;color:#102e32}
+.dark .home-feature .feature-link{background:#69d4c0;border-color:#69d4c0;color:#09272a}
 .dark .home-feature .feature-link:hover{background:#a1e6d8;border-color:#a1e6d8}
 @media(prefers-reduced-motion:reduce){.home-feature .feature-link{transition:none;transform:none!important}}
 
@@ -693,3 +693,9 @@ p{color:rgb(var(--muted))}
 
 /* Keyboard navigation bypasses repeated site navigation. */
 .skip-link{position:fixed;top:12px;left:12px;z-index:9999;transform:translateY(-200%);background:#fff;color:#111;padding:12px 18px;border:2px solid #2563eb;border-radius:8px;font-weight:600}.skip-link:focus{transform:translateY(0)}
+
+.dark .lab-workspace .cm-editor,
+.dark .lab-workspace .cm-gutters { background-color: #192127; }
+.dark .lab-workspace .cm-gutters { color: #acb7c4; }
+.dark .lab-workspace .cm-activeLine,
+.dark .lab-workspace .cm-activeLineGutter { background-color: #202730; }

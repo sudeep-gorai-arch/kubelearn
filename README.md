@@ -33,8 +33,10 @@ See [DEPLOYMENT.md](DEPLOYMENT.md). Run CI before merging; verify the Vercel pro
 
 ## Verification status
 
-Phase 4 passed GitHub validation and both production deployments completed on commit 211279b. Authenticated score persistence, offline fallback, complete browser regression and accessibility audits still require manual verification. No WCAG conformance or real Kubernetes compatibility is claimed. Offline lesson bundles contain answers; they are not suitable for high-stakes assessment secrecy.
+See the [Phase 1–5 audit](docs/audits/phase-1-5-audit.md) for the tested revision, results and outstanding checks. Offline lesson bundles include practice answers.
 
 ## Manual release checklist
 
 Test desktop and mobile, light and dark themes, keyboard navigation, focus restoration, reduced motion, 200% zoom, login/refresh/logout, quiz and lesson completion, profile, all challenges, review scheduling, simulator reconnect and offline fallback. Check API health and deployment logs after each release.
+
+The playground also accepts `kubectl logs POD`, `kubectl logs pod/POD` and `kubectl exec POD -- hostname`. The hostname is simulated. Ranked challenge solutions are replayed by the API before saving. The limit per ranked solution is 100 commands and a 32 KiB submission. Hint counts and diagnostic history describe the submitted practice attempt. Guest lesson positions and challenge scores are temporary. Guest review dates are saved in this browser.

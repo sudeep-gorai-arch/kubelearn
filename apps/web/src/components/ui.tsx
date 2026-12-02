@@ -2,9 +2,17 @@
 import {motion,MotionConfig,AnimatePresence,useReducedMotion} from 'framer-motion';
 import {SessionBootstrap} from './session';
 import {spring,duration} from '@kube/shared';
-import {useEffect,useRef,useState,useId,type ReactNode,type ButtonHTMLAttributes} from 'react';
+import {useEffect,useRef,useId,useSyncExternalStore,type ReactNode,type ButtonHTMLAttributes} from 'react';
 export function Providers({children}:{children:ReactNode}){return <MotionConfig reducedMotion="user"><SessionBootstrap/>{children}</MotionConfig>}
-export function ThemeToggle(){const [dark,setDark]=useState(false);useEffect(()=>setDark(document.documentElement.classList.contains('dark')),[]);return <button className="outline-button" aria-label="Toggle color theme" aria-pressed={dark} onClick={()=>{const next=!dark;setDark(next);document.documentElement.classList.toggle('dark',next);try{localStorage.setItem('theme',next?'dark':'light')}catch{}}}>{dark?'☀ Light':'☾ Dark'}</button>}
+function observeTheme(notify:()=>void){
+ const observer=new MutationObserver(notify);
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ return ()=>observer.disconnect();
+}
+export function useDarkTheme(){
+ return useSyncExternalStore(observeTheme,()=>document.documentElement.classList.contains('dark'),()=>false);
+}
+export function ThemeToggle(){const dark=useDarkTheme();return <button className="outline-button" aria-label={dark?'Light color theme':'Dark color theme'} onClick={()=>{const next=!dark;document.documentElement.classList.toggle('dark',next);try{localStorage.setItem('theme',next?'dark':'light')}catch{}}}>{dark?'☀ Light':'☾ Dark'}</button>}
 export function Button({children,onClick,disabled,type='button'}:ButtonHTMLAttributes<HTMLButtonElement>){const reduced=useReducedMotion();return <motion.button type={type} disabled={disabled} onClick={onClick} className="primary" whileHover={disabled||reduced?{}:{scale:[1,.96,1.06]}} whileTap={disabled||reduced?{}:{scaleX:1.08,scaleY:.88}} transition={spring.bounce}>{children}</motion.button>}
 export function Card({children}:{children:ReactNode}){const reduced=useReducedMotion();return <motion.div className="panel" whileHover={reduced?{}:{y:-7,rotate:[0,-.8,.5,0]}} whileTap={reduced?{}:{y:2,scale:.98}} transition={spring.settle}>{children}</motion.div>}
 export function Badge({children,tone='neutral'}:{children:ReactNode,tone?:'neutral'|'success'|'warning'}){return <span className={'badge '+tone}>{children}</span>}
