@@ -128,4 +128,6 @@ Measurements below are paired runs from the same browser harness. They include n
 
 An additional integration test advanced the server clock by 16 minutes in a disposable database run. The protected profile returned 401 for the expired access token. Refresh returned 200 and restored the same account.
 
+The mobile profile regression can be rerun with `python apps/web/tests/browser/test_profile_layout.py` from the repository root. It requires Python Playwright and its Chromium browser. Set `KUBELEARN_BASE_URL` to the frontend under test. The test holds the profile read pending and samples all three affected or adjacent widths.
+
 **Final assessment.** The core guest and registered learning journeys work in production. Signed-in completion remains a material performance issue. Other open checks include real Google consent, physical phone keyboards, screen-reader use, verified cold starts, natural token expiry, real-user INP, and exhaustive curriculum comparison with a live Kubernetes cluster. Practice scores validate a submitted solution but cannot establish how much outside help a learner used. These limits matter when deciding whether to broaden access or use the platform for formal assessment.
