@@ -661,7 +661,7 @@ p{color:rgb(var(--muted))}
 .account-dashboard .dashboard-placeholder-title{height:clamp(2rem,4vw,3.8rem)!important;border-radius:9px}
 .account-dashboard .dashboard-placeholder-value{height:clamp(1.45rem,3vw,2.4rem)!important}
 .dashboard-identity-text{flex:1;min-width:0}
-.dashboard-identity-placeholder{display:grid;gap:8px;margin:9px 0}
+.dashboard-identity-placeholder{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:9px 0}
 .dashboard-rank-placeholder{margin-top:12px}
 .dashboard-hero-copy{flex:1;min-width:0}
 .dashboard-copy-placeholder{display:grid;gap:5px;margin:8px 0 12px}
@@ -699,3 +699,4 @@ p{color:rgb(var(--muted))}
 .dark .lab-workspace .cm-gutters { color: #acb7c4; }
 .dark .lab-workspace .cm-activeLine,
 .dark .lab-workspace .cm-activeLineGutter { background-color: #202730; }
+:root:not(.dark) .sim-pods > .lab-empty { color: #38585b; }
