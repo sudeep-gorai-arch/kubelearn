@@ -82,5 +82,52 @@ The visible response to a quiz was fast, while account confirmation and final XP
 
 The baseline Vercel production alias was READY and Render deployment `dep-dc7jaf3rjlhs73c6e2v0` was live on `1b715b1`. Both matched GitHub main. Production `/health` returned 200 and `/ready` reported database connectivity. The only Render service in scope was `kubelearn-api` (`srv-dc7g9pjm8hqs73ft5a30`) in the dedicated KubeLearn workspace. No schema changes are required for this release. Test accounts used reserved example.test addresses with leaderboard participation off.
 
-**Readiness assessment:** browser-based self-study is supported by the executed lesson and incident journeys. Full public-release sign-off remains conditional on live Google sign-in, end-to-end server WebSocket recovery, physical assistive-technology checks and acceptable signed-in completion latency. Obtain field Web Vitals and traces for Finish Lesson before making infrastructure changes. The simulator uses synthetic logs, fixed Pod slots, simplified binding, per-command reconciliation, a limited command grammar and bounded object counts. It was not compared exhaustively against a live cluster.
+**Initial readiness assessment (before the production retest):** browser-based self-study is supported by the executed lesson and incident journeys. Full public-release sign-off remains conditional on live Google sign-in, end-to-end server WebSocket recovery, physical assistive-technology checks and acceptable signed-in completion latency. Obtain field Web Vitals and traces for Finish Lesson before making infrastructure changes. The simulator uses synthetic logs, fixed Pod slots, simplified binding, per-command reconciliation, a limited command grammar and bounded object counts. It was not compared exhaustively against a live cluster.
 
+## Production release verification
+
+Both services ran merge `6723530bdda77e27546062abb94a4fd7d4fa6b33` after PR #6 passed GitHub validation. The Vercel alias resolved to READY deployment `dpl_B6mDqv9nCrynbtUi9N93f8SzX8r2`. The dedicated KubeLearn Render service reported deployment `dep-dc7t3i3m8hqs73dhq2e0` live on the same SHA. The production readiness endpoint returned HTTP 200 with the database up. The following observations were collected on the deployed fixes.
+
+| Production retest | Result |
+|---|---|
+| Guided curriculum and map | Completed all 28 lessons again in order through Chromium. Verified wrong-answer recovery, guided and independent objectives, completion, and access to the next map entry. |
+| Visual curriculum | Opened all 28 modules through the visual selector and advanced and reversed the scene controls in each. |
+| Troubleshooting | Resolved all 10 challenge incidents and all 11 playground scenarios. Completed-only filtering returned 10 after the full challenge run and 1 after a single completed incident in a fresh session. |
+| Simulator | A fresh production WebSocket returned a successful simulator command result. With the browser offline, the local terminal still returned both nodes. On the playground, a newly created simulated Pod returned its name through exec and synthetic logs before deletion. Both the isolated two-client test and the production two-client retest verified independent cluster state. Scaling one connection to three Pods left the other at one. Reconnecting started a fresh cluster with one Pod. Transparent recovery of the same remote state after transport loss remains unsupported. |
+| Account and XP | A newly registered test account completed a lesson and a ranked challenge. After logout and login its profile returned 100 XP, level 2, one badge, one completed lesson and one saved score. Its Visual Learn choice persisted. This used first-party account endpoints. The Google identity consent and callback journey still requires a real Google account. |
+| Reviews | Restarted Chromium with two seeded overdue review dates. Both reappeared in the correct order, both could be completed, and zero remained after reload. An independent practice round also completed without writing a review schedule. |
+| Keyboard and accessibility | The skip link took keyboard focus to page content. The dark challenge editor had zero axe findings in the targeted scan. Of 20 audited production route/theme combinations, 19 were clean under the selected rules. Light playground had one remaining empty-node text contrast finding, addressed in the follow-up below. |
+| Responsive layout | All 13 route variants responded correctly. The production retest caught the profile skeleton extending to 481 px in both themes on the 360 and 390 px viewports. A delayed account read reliably reproduced the loading-state defect. |
+
+### Follow-up corrections
+
+[PR #7](https://github.com/sudeep-gorai-arch/kubelearn/pull/7) contains fix `a9238f6` and the final frontend release record. The API's intended production revision remains `6723530`. The follow-up changes frontend CSS, audit evidence and documentation. Commit `f7a7895` removes inherited opacity from the empty-node label.
+
+| Severity | Finding | Retest |
+|---|---|---|
+| P2 | A 23-rem placeholder widened the mobile profile while account data loaded. | With the same delayed read, document widths changed from 481 to 360 px and from 481 to 390 px. Tablet width stayed at 768 px. [Before](evidence/before-profile.webp) · [Corrected](evidence/corrected-profile.webp) |
+| P2 | Empty-node text in light mode had a measured contrast ratio of 3.42:1. | Darkened the empty-node label. The follow-up production build running locally passed all 20 route/theme axe scans under the same rules. |
+
+### Before-and-after production samples
+
+Measurements below are paired runs from the same browser harness. They include network and runner variability. Each homepage and account row is a single visit per revision. The comparison does not establish a population percentile or causation.
+
+| Measurement | Baseline `1b715b1` | Released fixes `6723530` |
+|---|---:|---:|
+| Guest home API requests on load | 3 | 2 |
+| Home TTFB | 258 ms | 128 ms |
+| Home FCP / LCP | 15,176 / 15,176 ms | 13,720 / 13,720 ms |
+| Home CLS | 0.0020 | 0.00063 |
+| Home encoded script resource bytes | 503,970 | 497,774 |
+| Profile navigation to visible account identity | 3,107 ms | 2,452 ms |
+| Signed-in quiz visible feedback, three attempts | 41–61 ms | 41–56 ms |
+| Signed-in quiz confirmed by the backend | 1,144–1,912 ms | 1,146–1,743 ms |
+| Signed-in Verify feedback, two attempts | 47–48 ms | 45–48 ms |
+| Signed-in Finish Lesson to confirmed achievement | 5,712 ms | 6,271 ms |
+| Browser command to incident success | 37 ms | 44 ms |
+
+An additional integration test advanced the server clock by 16 minutes in a disposable database run. The protected profile returned 401 for the expired access token. Refresh returned 200 and restored the same account.
+
+The mobile profile regression can be rerun with `python apps/web/tests/browser/test_profile_layout.py` from the repository root. It requires Python Playwright and its Chromium browser. Set `KUBELEARN_BASE_URL` to the frontend under test. The test holds the profile read pending and samples all three affected or adjacent widths.
+
+**Final assessment.** The core guest and registered learning journeys work in production. Signed-in completion remains a material performance issue. Other open checks include real Google consent, physical phone keyboards, screen-reader use, verified cold starts, natural token expiry, real-user INP, and exhaustive curriculum comparison with a live Kubernetes cluster. Practice scores validate a submitted solution but cannot establish how much outside help a learner used. These limits matter when deciding whether to broaden access or use the platform for formal assessment.
