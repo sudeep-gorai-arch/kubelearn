@@ -700,3 +700,13 @@ p{color:rgb(var(--muted))}
 .dark .lab-workspace .cm-activeLine,
 .dark .lab-workspace .cm-activeLineGutter { background-color: #202730; }
 :root:not(.dark) .sim-pods > .lab-empty { color: #254447; opacity: 1; }
+
+/* KubeSim exercise: maintain terminal contrast inside the learning form cascade,
+   and visible keyboard focus for independently scrollable content. */
+.kubesim-training .sim-terminal form input[aria-label="Exercise kubectl command"],
+.learning .kubesim-training .sim-terminal form input[aria-label="Exercise kubectl command"]:not([type=checkbox]):not([type=range]){
+ background:#10242c;color:#e8f2ed;caret-color:#e8f2ed;border:1px solid #54727c;border-radius:8px;
+}
+.kubesim-training .sim-terminal form input:focus-visible,
+.kubesim-training .sim-output:focus-visible{outline:3px solid #e8f2ed;outline-offset:-3px}
+.kubesim-training .challenge-resource-table:focus-visible{outline:3px solid rgb(var(--ink));outline-offset:2px}
