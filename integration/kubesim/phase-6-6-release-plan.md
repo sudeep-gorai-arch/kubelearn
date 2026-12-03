@@ -1,0 +1,101 @@
+# Phase 6.6 — Offline production migration and release plan
+
+**Status (2026-12-03): preparation only / production NO-GO.** No merge, deployment, environment mutation, hosted provisioning, migration, backup extraction, production account changes or billing changes authorized. Strict $0 additional hosting limit; account-wide logout remains unapproved. All steps below describe future actions conditional on explicit authorization and verified gates, not actions to execute now.
+
+## 1. Baselines and evidence
+
+- Production main observed read-only: `4440687be653dcbafe192c2353745e0f423e369c`. Integration head at planning: `4be555256cf47d86144120614c60241e3ae00f8f`; compare reports 25 commits ahead, 0 behind, 61 changed files. Refresh exact repository/deployment state before any release decision; do not assume this comparison remains current.
+- Accepted runtime `f2e71a442098a6dc0ab48f7e186f278e57ee0ce0`: 13/13 jobs in 47120174698, 47120174688, 47120174687. Documentation acceptance `4be555256cf47d86144120614c60241e3ae00f8f` is one docs-only change. See [Phase 6.5](phase-6-5.md).
+- Confirmation runs [47122340050](https://github.com/sudeep-gorai-arch/kubelearn/actions/runs/47122340050), [47122340170](https://github.com/sudeep-gorai-arch/kubelearn/actions/runs/47122340170), [47122340124](https://github.com/sudeep-gorai-arch/kubelearn/actions/runs/47122340124) were still executing at planning inspection: adapter 83/83, 11 vendor hashes and zero audit findings verified; four of eleven integration jobs passed, no completed failures reported. Final confirmation must be recorded before a future release; no claim of completed confirmation.
+- Engine pin `03a71ec4b8c8a41b751639250831342a18f90c6d`. Preserve frozen 142-regression + 20-held-out eligible corpus and scoring. The verified 162/162 result applies only to that benchmark; no independent rerun or general Kubernetes fidelity certification in this plan.
+- Known production topology: Vercel frontend https://kubelearn-web.vercel.app/; active Singapore Render API https://kubelearn-api-sg.onrender.com/; previous Oregon API suspended; Supabase kubelearn-db in India (last observed ap-south-1). Do not change location, credentials, old service, monitoring or DNS. Provider identity and currently live deployment SHA are separate checks required at release time, not established by Git main alone.
+
+## 2. Mandatory go/no-go register
+
+| Gate | Current state | Required evidence / responsible party |
+| --- | --- | --- |
+| Documentation confirmation | Running | All exact-SHA runs green; investigate failures without changing production |
+| Hosted isolation and cost | BLOCKED | Owner/provider: separate verified project/workspace, quotas and zero incremental charge; no staging use of production database |
+| Live authentication | BLOCKED | Dedicated staging Google client/origin, HTTPS Secure/HttpOnly/SameSite cookie behavior, refresh, logout, reset/delete, nonce replay and failure recovery; synthetic OAuth tests insufficient |
+| Account-write guard policy | NOT APPROVED | Owner approves account-wide logout separately OR a reviewed, tested session-scoped alternative; don't enable current guard before this decision |
+| Proxy/abuse | BLOCKED | Confirm actual Render/Vercel forwarding chain and trust policy; forged X-Forwarded-For negative test, NAT fairness, account/IP limits, multi-instance aggregate enforcement or explicit single-instance bounds; no blind trust proxy configuration |
+| Data migration/compatibility | PENDING | Approved backup and successful isolated restore; exact schema/migration history and least privilege; mixed-version, proof-version and stale-client test; compatible rollback build |
+| Operational rollback | BLOCKED | Hosted staged rollout/rollback with exact deployment IDs and preserved proofs/metrics; same-commit CI flag rollback already passed but does not certify provider revision rollback |
+| Accessibility | PENDING | Four axe states pass, but incomplete contrast nodes, screen-reader/keyboard/manual review, zoom/reflow, physical mobile on supported devices required |
+| Performance | PARTIAL | CI burst and 100-request budgets passed; actual hosted cold-start, proxy/DB latency, sustained capacity, memory and quotas unverified |
+| Distribution/security | PENDING | Owner-approved engine license/distribution terms, third-party license obligations, independent dependency provenance/CVE assessment, immutable fixture image identity and signed release attestation; source integrity and npm audit alone insufficient |
+| Final release approval | NOT GRANTED | Separate owner sign-off on exact SHA, staging evidence, risk register, backup/recovery, rollout budget and rollback authority |
+
+Every row is required before production migration under the established plan; do not waive a gate to meet schedule or cost. Under the current $0 limit the approved action is offline/disposable work only. See [hosted staging runbook](hosted-staging-runbook.md) for actual quota findings (Supabase two active free slots occupied, no independently isolated Render allowance, Vercel quota unverified). Do not create duplicate accounts, pause existing projects or buy services to bypass limits. No hosted resources needed for this document.
+
+## 3. Migration inventory and compatibility contract
+
+The comparison against main contains one new Prisma migration `apps/api/prisma/migrations/202612030001_oauth_nonce/migration.sql` and corresponding model in schema.prisma. It creates OAuthNonce(hash primary key, expires timestamp), expiry index and revokes privileges from PUBLIC, anon, authenticated. No column removal, reset, bulk user update or proof backfill needed for the accepted candidate. Check actual schema name, migration history, role availability, grants and RLS/private schema exposure at the authorized rehearsal; roles in CI are synthetic and are not proof of hosted roles. The migration is additive, but not permission to apply it.
+
+- Preserve User, Session, Progress, QuizAttempt, ChallengeScore, badges, streaks, reviews, bookmarks, settings, account IDs and all lesson/quiz IDs. Preserve XP and existing completed lessons. No synthetic production seeds or invented proof records; no copy of production data to public artifacts.
+- Proof rows use reserved QuizAttempt quizId prefix `kubesim-proof:` + training version (`phase64-v3`) + exercise ID. The accepted API excludes reserved rows from quiz counts and activity. Older pre-integration APIs may count these rows as quiz attempts; do not roll back to older code once proofs exist without a reviewed compatibility patch. A compatible rollback build must preserve prefix exclusion and existing data even when grading is off.
+- Strict proof checks apply only to *new* completions, while existing completed lessons are exempt. Strict mode requires all current-version proof rows for the lesson. An unfinished learner already past an earlier practical can be blocked at Finish. Do not manufacture proofs based on old progress or silently overwrite positions. Before strict activation, implement and test a supported recovery route that identifies missing proofs, navigates back without losing quiz/XP, re-verifies exact versions and resumes. Keep strict flag off until proven. For future engine/training version upgrades explicitly decide whether to support prior proof versions or require re-verification; use a reviewed compatibility map, never silently promote stale records.
+- Replay accepts only exact pin and training version; stale submissions fail. Existing browser sessions can retain old build flags. Verify mixed frontend/backend versions, rejected replay retry, user-visible refresh/reset guidance, and safe behavior on network failure. No automatic replay of an ambiguous command into another cluster; switching engines discards sandbox state with explicit reset. Sessions are browser-local virtual simulations, not actual Kubernetes; no cross-engine state conversion promised.
+- Preserve legacy engine and non-migrated curriculum. Nine practical replay exercises, eight of ten challenge replay exercises; Config and compound-config are legacy due to unsupported configMapKeyRef/environment semantics. Original concept assessment controls remain legacy, eight optional demos supplement them. Assessment replay verifies submitted command history, not tamper-proof live transcript or hidden hint use. No new grading/XP equivalence claims outside verified scope.
+
+## 4. Conditional release sequence (not authorized to execute)
+
+### A — Offline preflight and independent staging
+
+1. Record exact approved candidate SHA/tree, production main and active frontend/backend deployment IDs, current schema history and feature flags (redact secrets). Review branch diff and concurrent work; if production has moved, rebase/review on isolated branch and rerun every relevant gate before approval. Require green closure CI and documented engine provenance/security review.
+2. Verify $0 isolation and capacity before any hosted provisioning. With existing blockers, stop here. If later authorized and verified, follow hosted-staging-runbook: separate projects/DB/OAuth, synthetic-only users, no production reuse, no automatic deploy or seed. Run actual HTTPS Google flows, proxy spoofing and NAT tests, release capacity review, manual/mobile accessibility, proof recovery and rollback. Record owner-approved account guard behavior or session-scoped alternative.
+3. Prepare two reviewed artifacts from the same compatible code: flag-off fallback frontend/API and enabled candidate builds. Capture hashes, lockfiles, Node versions, migration SQL checksum, generated Prisma compatibility, SBOM/license evidence and exact deployment configuration. Do not publish artifacts until distribution terms resolved. Use `npm ci`, `npm run build -w @kube/api`, `npm run build -w @kube/web` (as appropriate, with reviewed pinned toolchain); root build builds frontend only. Pin and review audit tooling, including temporary axe dependency, in reproducible release evidence. No changes to existing production configuration yet.
+
+### B — Approved maintenance and backup gate
+
+4. Require written release approval specifying exact SHA, target project IDs, allowed maintenance window, expected impact, responsible operator and stop/rollback authority. Verify read-only baseline for /, /health, /ready, frontend proxy /api/kubelearn/ready and prior release manifests. Check active Singapore API, not suspended Oregon service.
+5. Establish a secure backup and verified isolated restore plan for relevant PostgreSQL schema, migration metadata and user data using supported provider capabilities. If Free plan backup/restore or isolated destination is insufficient, stop; don't upgrade plan or export production data without separate authority. Use restricted storage/encryption and retention, never CI logs/artifacts or chat. Verify restoration and counts/invariants before proceeding. Store no secrets in repo. Preserve existing JWT signing secret for session continuity (only rotate if separately authorized incident action), DB TLS CA verification and Google client; staging secrets separate.
+
+### C — Expand schema, then compatible code with all experimental flags off
+
+6. Verify provider IDs, database identity/schema, migration status and SQL grants immediately before migration. Apply reviewed Prisma migration only with separately approved production connection; `npm run migrate -w @kube/api` is the repository migration command. Do not use `migrate reset`, `db push`, manual drop, seed or destructive down migration. Confirm OAuthNonce table/index and restricted public-role access; ensure no unexpected schema diff. If migration fails or target ambiguous, stop and inspect migration state; never blindly retry/mark resolved.
+7. Existing render.yaml is production-oriented and runs migration + seed on startup with old service name. **Do not import it or start a release with automatic migration/seed.** Review actual active service start/build configuration and prepare approved API-only start (`npm run start -w @kube/api`) after the explicit migration step. Keep existing correct region, CORS origin and secret settings, no paid plan changes. Readiness /ready checks database; /health alone is insufficient.
+8. Deploy backend compatible code with all new flags off first (only after authorization). Keep schema additive and legacy APIs/WS behavior. Verify health/readiness, authentication, progress, XP, profiles, reviews and legacy challenge scores. Then deploy frontend flag-off build pointing to active Singapore API. Verify same-origin proxy /api/kubelearn, login, lesson/visual mode, challenges and playground. Confirm no accidental environment activation; rollback target now compatible with reserved proof rows. Observe baseline and obtain separate stage approval; no automatic promotion.
+
+### D — Controlled opt-in activation
+
+9. Resolve account-wide logout before activating `KUBESIM_ACCOUNT_WRITE_GUARD`; current code couples account locking/account rate limit and broader logout semantics. Do not turn it on now. Resolve nonce migration and live OAuth before `KUBESIM_OAUTH_NONCE_GUARD`; verify real sign-in after flag changes. Guards must be validated before learning activation, not bypassed. Public frontend flags are build-time; changes require rebuild/redeploy, not merely changing backend env.
+10. First enable standalone Playground only after independent approval/verified guards and feature tests; it retains legacy default, explicit reset to KubeSim Worker, no backend grading or state replay. Confirm Worker errors/limits, mobile UI and reset fallback. Keep learning and strict flags off.
+11. Optional learning: backend `KUBESIM_LEARNING_ENABLED=true` first with `KUBESIM_REQUIRE_PRACTICAL_PROOF=false`; then build frontend `NEXT_PUBLIC_KUBESIM_LEARNING=true`, strict false. During transition old clients remain legacy; only reviewed paired final configuration allowed. Verify signed-in authoritative replay, guest behavior, score/XP isolation, reset, errors and quotas. No user-targeted percentage rollout exists in current flags; do not call this a canary with user cohorts. A real restricted canary requires separate implementation/approval.
+12. Strict mode is a distinct final opt-in after missing-proof recovery and mixed-version tests. Prefer keep strict off in initial release. For future strict activation use an approved coordinated maintenance/drain approach: prepare matching frontend build, prevent incompatible stale clients (version/reload gate), turn frontend strict UI on with server still permissive only during controlled window, then enable server strict enforcement; verify paired flags and actual completion. Never leave strict backend on while legacy-only client cannot satisfy it. If a safe transition cannot be guaranteed, stop with strict off. No proof backfill or automatic downgrade of learner data. Separate authorization before each stage.
+
+### Flag matrix (final states, not commands to apply)
+
+| State | Backend learning | Frontend learning | Both strict flags | Playground | Account + nonce guards |
+| --- | --- | --- | --- | --- | --- |
+| Current/default-off compatible baseline | false | false | false | false | false unless separately approved |
+| Standalone opt-in | false | false | false | true | separately reviewed |
+| Optional verified learning | true | true | false | approved setting | true, both separately approved |
+| Strict practical enforcement | true | true | true | approved setting | true, both separately approved |
+| Safe fallback | false | false | false | false | retain approved compatible security guards |
+
+Backend flags: KUBESIM_LEARNING_ENABLED, KUBESIM_REQUIRE_PRACTICAL_PROOF, KUBESIM_ACCOUNT_WRITE_GUARD, KUBESIM_OAUTH_NONCE_GUARD. Frontend: NEXT_PUBLIC_KUBESIM_PLAYGROUND, NEXT_PUBLIC_KUBESIM_LEARNING, NEXT_PUBLIC_KUBESIM_REQUIRE_PRACTICAL_PROOF, NEXT_PUBLIC_API_URL. Omitted flags are off in runtime, use explicit values in reviewed release configuration. Account-wide logout remains unapproved; matrix is not authorization.
+
+## 5. Monitoring, stop conditions and rollback
+
+Proposed operational acceptance criteria to review with owner before release (not measured production SLA): no known data-integrity or authorization error, no unexpected 401/403/5xx or proof lockout in controlled smoke tests, no unapproved migration or quota charge, readiness healthy, preserve current stable user flows. Compare actual end-to-end metrics with agreed current production baseline; decide acceptable latency/error budgets before release instead of applying CI budgets directly to users. Existing local CI budgets: burst p95 <=3s, wall <=10s, RSS growth <=128 MiB; 100-request local workload p95 <=3s/p99 <=5s/peak sampled RSS growth <=128 MiB. These are not production capacity guarantees. Use authorized synthetic accounts only; no production load testing or logging credentials, JWTs, raw OAuth nonces, user command/YAML content or personal data. Monitor build/deploy IDs, database readiness, API errors, verification failures, quota responses, auth refresh/nonce errors, worker resets, memory/CPU and usage caps. Observe actual HTTPS/physical device behavior.
+
+Stop immediately on wrong target, non-green gates, suspected data loss, unauthorized access, auth/session regression, persistent readiness failure, mismatched strict flags, inability to recover user progress, unapproved costs or quota risk. Do not proceed through failures.
+
+### Rollback ladder
+
+| Failure stage | Approved future recovery action |
+| --- | --- |
+| Before migration | Abort; no production changes |
+| During additive migration | Stop, inspect migration status and restore/forward repair only with explicit owner review; no blind resolve/reset |
+| Compatible flag-off backend/frontend regression before proof writes | Roll back to previously verified compatible revision; ensure schema expansion harmless, no proof rows introduced, preserve credentials |
+| Optional grading or Playground regression | Disable strict policy on backend first, rebuild frontend with strict/learning/Playground off, disable backend learning after clients moved; keep approved compatible guards; verify old cached clients get understandable retry/reload guidance |
+| Strict learner lockout or stale proof | Disable backend strict first, rebuild frontend strict off; preserve proof/XP/position, use recovery path, don't delete proof data |
+| After proof writes | Roll back only to artifact that retains reserved proof filtering and compatible auth/schema; do not select pre-integration main blindly; keep OAuthNonce table/index |
+| Actual corruption/incident | Freeze affected writes, record incident and scope, follow explicitly approved restoration procedure; backup restoration can discard later writes, never automatically overwrite live DB |
+
+Post-rollback verify actual frontend/API versions, /ready, proxy, Google/login/refresh, legacy lesson completion and XP exact-once, existing progress/scores/proofs and quiz metrics, reset/delete revocation, legacy Playground and Challenges, no experimental Workers after refresh, no error or charge increase. Independent SQL invariant/readback with authorized least-privilege operator; no raw account data in report. Record time, deployment IDs, flags and evidence. The nine same-commit flag-off rollback assertions and two independent proof/score readbacks already passed in CI; hosted revision rollback and old-client behavior remain required.
+
+## 6. Handoff and decision
+
+Current disposition: **NO-GO for production**; Phase 6.5 scoped closure remains valid; Phase 6.6 offline plan prepared, execution blocked. The plan uses source review and prior CI evidence, not newly exercised production commands. Confirmation CI remains pending until observed completed. Owner decisions required: strict $0 remains in force; whether to retain session-scoped logout via redesign or approve account-wide behavior separately; license and distribution rights; physical/manual QA; separate release authority after hosted gates clear. Further permitted work: offline compatibility/recovery design and disposable CI security tests within verified cost allowances, not production change. Do not use this document as a deployment authorization.
