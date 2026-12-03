@@ -62,6 +62,8 @@ jobs:
         run: npm exec -w @kube/api -- tsx src/security-smoke.ts
       - name: Real PostgreSQL grading, isolation, rollback and bounded concurrency
         run: npm exec -- tsx integration/kubesim/staging-db-smoke.ts
+      - name: Sustained multi-account HTTP replay and account quota
+        run: npm exec -- tsx integration/kubesim/staging-load.ts
       - name: Build staging frontend and install browser
         env:
           NODE_ENV: production

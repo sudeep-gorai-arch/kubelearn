@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHash} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -18,9 +18,9 @@ const check=(name:string)=>{checks.push(name);console.log('PHASE65_DB_ASSERT '+J
 const app=()=>createApp(db,secret);
 const createIdentity=async(label:string)=>{
  const u=await db.user.create({data:{email:label+'@example.invalid',name:label,timezone:'UTC'}});
- const s=await db.session.create({data:{userId:u.id,hash:randomBytes(32).toString('hex'),expires:new Date(Date.now()+3600000)}});
+ const refresh=randomBytes(32).toString('hex');const s=await db.session.create({data:{userId:u.id,hash:createHash('sha256').update(refresh).digest('hex'),expires:new Date(Date.now()+3600000)}});
  const token=jwt.sign({sid:s.id},secret,{subject:u.id,algorithm:'HS256',expiresIn:'1h'});
- return {id:u.id,sid:s.id,cookie:'access='+token};
+ return {id:u.id,sid:s.id,cookie:'access='+token,refresh:'refresh='+refresh};
 };
 const body=(kind:'lesson'|'challenge',id:string,operations:{command:string;yaml?:string}[])=>({kind,id,...trainingPin,operations});
 const scale=body('lesson','pods:6',[{command:'kubectl scale deployment/web --replicas=3'}]);
@@ -106,6 +106,31 @@ try{
   assert.equal(mutation.status,200);assert.equal(grade.status,401);assert.equal(await proofCount(identity.id),0);
   assert.equal(await db.user.count({where:{id:identity.id}}),action==='reset'?1:0);
   check('queued old-session grading rejected after '+action);
+ }
+ // Refresh races: real database lock waiters establish order. Both tokens are
+ // synthetic and no credentials are printed. Guarded logout intentionally revokes
+ // every session of the initially authenticated account, including a rotated successor.
+ for(const action of ['reset','logout','refresh'] as const){
+  const identity=await createIdentity('refresh-race-'+action),race=app();
+  let unlock!:()=>void,locked!:()=>void;
+  const release=new Promise<void>(r=>{unlock=r}),acquired=new Promise<void>(r=>{locked=r});
+  const hold=db.$transaction(async tx=>{await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'kubelearn-account:'+identity.id},0))`;locked();await release},{timeout:12000});
+  await acquired;
+  const waiters=async(n:number)=>{for(let i=0;i<100;i++){const rows=await db.$queryRaw<{count:bigint}[]>`SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND NOT granted`;if(Number(rows[0].count)>=n)return;await delay(20)}throw Error('Expected lock waiters '+n)};
+  let first:Promise<request.Response>|undefined,second:Promise<request.Response>|undefined;
+  try{
+   if(action==='reset')first=post(race,identity.cookie,'/me/reset',{confirm:'RESET'}).then(r=>r);
+   else first=post(race,identity.refresh,'/auth/refresh',{}).then(r=>r);
+   await waiters(1);
+   second=post(race,action==='logout'?identity.cookie+'; '+identity.refresh:identity.refresh,action==='logout'?'/auth/logout':'/auth/refresh',{}).then(r=>r);
+   await waiters(2);
+  }finally{unlock();await hold}
+  const [one,two]=await Promise.all([first!,second!]);
+  assert.equal(one.status,200);assert.equal(two.status,action==='logout'?200:401);
+  const sessions=await db.session.count({where:{userId:identity.id}});assert.equal(sessions,action==='logout'?0:1);
+  assert.equal((await request(race).get('/me').set('Cookie',identity.cookie)).status,401);
+  if(action==='logout'){const successor=(one.headers['set-cookie'] as unknown as string[]).find(c=>c.startsWith('access='))!.split(';')[0];assert.equal((await request(race).get('/me').set('Cookie',successor)).status,401)}
+  check('refresh race '+action+' rejects replay or revokes successor');
  }
  // Small CI capacity probe, not production capacity. Same instance enforces existing 12/min IP gate.
  const perf=app(),start=performance.now(),rss0=process.memoryUsage().rss;
