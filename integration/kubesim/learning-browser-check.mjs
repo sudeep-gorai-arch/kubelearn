@@ -19,7 +19,7 @@ try{
  if(staging==='postgres'){
   const input=panel().getByRole('textbox',{name:'Exercise kubectl command',exact:true});
   await input.focus();check('keyboard focus reaches command input',await input.evaluate(e=>document.activeElement===e));
-  await page.keyboard.press('Tab');check('keyboard reaches run control or next enabled control',await panel().evaluate(e=>e.contains(document.activeElement)));
+  await input.fill('kubectl get pods');await page.keyboard.press('Tab');const runButton=panel().getByRole('button',{name:'Run command',exact:true});check('keyboard reaches run control or next enabled control',await runButton.evaluate(e=>document.activeElement===e));await input.fill('');
   check('named YAML editor and resource table',await panel().getByRole('textbox',{name:'Exercise YAML',exact:true}).count()===1&&await panel().getByRole('table').count()===1);
   check('live status and log named',await panel().getByRole('status').count()===1&&await panel().getByRole('log',{name:'KubeSim exercise output',exact:true}).count()===1);
  }

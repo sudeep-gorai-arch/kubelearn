@@ -49,6 +49,7 @@ jobs:
           npm audit --omit=dev --audit-level=low
           npm exec -w @kube/api -- prisma generate
           node integration/kubesim/verify-vendor.mjs
+          npm exec -- vitest run integration/kubesim/staging-guard.test.ts
       - name: Prepare disposable database and apply existing migrations
         run: |
           node --input-type=module -e 'import pg from "pg";const c=new pg.Client({connectionString:process.env.DATABASE_URL});await c.connect();await c.query("CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;");await c.end()'
@@ -64,7 +65,7 @@ jobs:
         env:
           NODE_ENV: production
         run: |
-          npm ci --ignore-scripts --prefix integration/kubesim/browser-tools
+          npm ci --include=dev --ignore-scripts --prefix integration/kubesim/browser-tools
           npm run build
           integration/kubesim/browser-tools/node_modules/.bin/playwright install --with-deps chromium
       - name: Real learning browser against real PostgreSQL

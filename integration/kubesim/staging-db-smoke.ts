@@ -9,6 +9,7 @@ import {createApp} from '../../apps/api/src/app';
 import {trainingPin,trainingNode} from './training';
 import {practicalProofId,proofPrefix} from '../../apps/api/src/kubesim-grade';
 import {assertStagingDatabase} from './staging-guard';
+async function main(){
 assertStagingDatabase();
 const db=createDatabase(),secret=randomBytes(48).toString('hex');
 const checks:string[]=[];
@@ -32,7 +33,7 @@ try{
  const pod=lessons.find(l=>l.id==='pods')!,prior=lessons.slice(0,lessons.indexOf(pod));
  // Synthetic prerequisites only; target quiz answers are validated by the real API.
  for(const u of [a,b])await db.progress.createMany({data:prior.map(l=>({userId:u.id,lessonId:l.id,position:0,completedAt:new Date(),xp:l.xp}))});
- const quizRows=pod.steps.flatMap((s,i)=>s.type==='quiz-mcq'?[{id:i,answer:s.answer}]:s.type==='quiz-match'?[{id:i,answer:Object.fromEntries(s.pairs.map((p,j)=>['d'+(s.pairs.length-1-j),p.id]))}]:s.type==='fix-yaml'?[{id:i,answer:s.solution}]:s.type==='concept-lab'&&s.mode==='independent'?[{id:i,answer:labAnswer(labModels[s.labId].task)}]:[]);
+ const quizRows=pod.steps.flatMap<{id:number;answer:unknown}>((s,i)=>s.type==='quiz-mcq'?[{id:i,answer:s.answer}]:s.type==='quiz-match'?[{id:i,answer:Object.fromEntries(s.pairs.map((p,j)=>['d'+(s.pairs.length-1-j),p.id]))}]:s.type==='fix-yaml'?[{id:i,answer:s.solution}]:s.type==='concept-lab'&&s.mode==='independent'?[{id:i,answer:labAnswer(labModels[s.labId].task)}]:[]);
  for(const u of [a,b])for(const q of quizRows){const r=await post(server,u.cookie,'/quizzes/pods:'+q.id+'/submit',{answer:q.answer});assert.equal(r.status,200);assert.equal(r.body.correct,true)}
  assert.equal((await post(server,a.cookie,'/progress',complete)).status,409);check('strict missing proof denied with all quizzes passed');
  assert.equal((await request(server).post('/me/kubesim/verify').send(scale)).status,401);
@@ -63,6 +64,13 @@ try{
  const hostile=await request(scores).post('/me/kubesim/verify').set('Cookie',a.cookie).set('Origin','https://invalid.example').send(challenge);assert.equal(hostile.status,403);
  const expired=jwt.sign({sid:a.sid},secret,{subject:a.id,algorithm:'HS256',expiresIn:-1});assert.equal((await post(scores,'access='+expired,'/me/kubesim/verify',challenge)).status,401);
  const impersonation=jwt.sign({sid:a.sid},secret,{subject:b.id,algorithm:'HS256',expiresIn:'1h'});assert.equal((await post(scores,'access='+impersonation,'/me/kubesim/verify',challenge)).status,401);check('origin expiry and session ownership rejected');
+ // A valid JWT alone does not authorize a write if the persisted session expired.
+ const sessionExpiry=await db.session.findUniqueOrThrow({where:{id:b.sid},select:{expires:true}});
+ await db.session.update({where:{id:b.sid},data:{expires:new Date(Date.now()-1000)}});
+ assert.equal((await post(scores,b.cookie,'/me/kubesim/verify',challenge)).status,401);
+ await db.session.update({where:{id:b.sid},data:{expires:sessionExpiry.expires}});
+ assert.equal((await post(scores,a.cookie,'/quizzes/'+encodeURIComponent(practicalProofId('pods:6'))+'/submit',{answer:1})).status,404);
+ assert.equal(await proofCount(a.id),2);check('database session expiry and direct proof forgery rejected');
  assert.equal((await post(scores,a.cookie,'/me/kubesim/verify',{...challenge,operations:[{command:'x'.repeat(513)}]})).status,400);
  assert.equal((await post(scores,a.cookie,'/me/kubesim/verify',{...challenge,operations:Array.from({length:101},()=>({command:'kubectl get pods'}))})).status,400);
  assert.equal((await post(scores,a.cookie,'/me/kubesim/verify',{...challenge,operations:[{command:'kubectl apply -f -',yaml:'a: &anchor 1\nb: *anchor'}]})).status,400);
@@ -86,3 +94,6 @@ try{
  assert.equal((await post(perf,b.cookie,'/me/kubesim/verify',challenge)).status,429);check('replay request rate limit');
  console.log('PHASE65_DB '+JSON.stringify({pass:true,checks,postgres:true}));
 }catch(e){console.error('PHASE65_DB '+JSON.stringify({pass:false,checks,error:String(e)}));throw e}finally{await db.$disconnect()}
+
+}
+void main().catch(error=>{console.error(error);process.exitCode=1});
