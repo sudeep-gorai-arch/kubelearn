@@ -543,7 +543,7 @@ p{color:rgb(var(--muted))}
 .challenge-card>strong{font-size:1.08rem;line-height:1.25;overflow-wrap:anywhere}
 .challenge-card-description{font-size:.78rem;line-height:1.5;color:rgb(var(--muted));font-weight:450}
 .challenge-card-foot{margin-top:auto;padding-top:8px;border-top:1px solid var(--line);font-size:.74rem;color:rgb(var(--accent));font-weight:700}
-.challenge-stars{color:#A65424;letter-spacing:2px;white-space:nowrap;font-size:1rem}
+.challenge-stars{color:#90451E;letter-spacing:2px;white-space:nowrap;font-size:1rem}
 .dark .challenge-stars{color:#F2B477}
 .challenge-card:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 @media(hover:hover) and (pointer:fine){.challenge-workspace .challenge-card:hover{border-color:var(--teal);box-shadow:0 10px 25px #26465320}.challenge-workspace .challenge-card[aria-pressed=true]:hover{border-color:var(--coral)}}

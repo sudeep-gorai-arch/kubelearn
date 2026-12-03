@@ -10,6 +10,25 @@ const check=(name,ok)=>{if(!ok)throw Error(name);checks.push(name);console.log('
 const see=async l=>{await l.waitFor({state:'visible',timeout:30000});return true};
 const panel=()=>page.getByRole('region',{name:'KubeSim exercise',exact:true});
 const scans=[];
+// Axe cannot resolve the translucent selected card. Sample its rendered background.
+async function selectedStarContrast(){
+ const stars=page.locator('.challenge-card[aria-pressed="true"] .challenge-stars');
+ const color=await stars.evaluate(el=>getComputedStyle(el).color);
+ const pixels=await stars.screenshot({style:'.challenge-stars { -webkit-text-fill-color: transparent !important; }'});
+ return page.evaluate(async({png,color})=>{
+  const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+  const x=Math.floor(img.width/2),y=Math.floor(img.height/2);
+  const background=ctx.getImageData(x,y,1,1).data;
+  ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+  const luminance=rgb=>[0.2126,0.7152,0.0722].reduce((sum,weight,i)=>{
+   const channel=rgb[i]/255;return sum+weight*(channel<=0.04045?channel/12.92:((channel+0.055)/1.055)**2.4);
+  },0);
+  const a=luminance(background),b=luminance(ctx.getImageData(0,0,1,1).data);
+  return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+ },{png:pixels.toString('base64'),color});
+}
 async function axeAudit(name){
  if(staging!=='postgres'||!process.env.KUBESIM_AXE_SCRIPT)return;
  const dark=name.endsWith('-dark');
@@ -19,6 +38,10 @@ async function axeAudit(name){
  await page.waitForFunction(()=>document.getAnimations().filter(a=>a.playState==='running'||a.pending).every(a=>a.effect?.getComputedTiming().endTime===Infinity),null,{timeout:10000});
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:process.env.KUBESIM_AXE_SCRIPT});
  const results=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {passes:r.passes.length,incomplete:r.incomplete.length,incompleteRules:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}});
+ if(name.startsWith('challenge-verified')){
+  const ratio=await selectedStarContrast();console.log('PHASE65_STAR_CONTRAST',name,ratio);
+  check(name+' selected score text meets 4.5:1 contrast',ratio>=4.5);
+ }
  const summary={name,...results};scans.push(summary);console.log('PHASE65_AXE '+JSON.stringify(summary));
 }
 const command=async(c)=>{const p=panel();await p.getByRole('textbox',{name:'Exercise kubectl command',exact:true}).fill(c);await p.getByRole('button',{name:'Run command',exact:true}).click()};
