@@ -1,0 +1,94 @@
+name: Phase 6.5 isolated PostgreSQL staging
+on:
+  push:
+    branches: ['integration/kubesim-phase6']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: kubelearn_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d kubelearn_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kubelearn_test?schema=kubelearn
+      KUBESIM_STAGING_CI: 'true'
+      NODE_ENV: test
+      KUBESIM_LEARNING_ENABLED: 'true'
+      KUBESIM_REQUIRE_PRACTICAL_PROOF: 'true'
+      CORS_ORIGINS: 'http://127.0.0.1:3000,http://localhost:3000'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4000'
+      NEXT_PUBLIC_KUBESIM_LEARNING: 'true'
+      NEXT_PUBLIC_KUBESIM_REQUIRE_PRACTICAL_PROOF: 'true'
+      NEXT_PUBLIC_KUBESIM_PLAYGROUND: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install and audit
+        run: |
+          npm ci
+          npm audit --audit-level=low
+          npm audit --omit=dev --audit-level=low
+          npm exec -w @kube/api -- prisma generate
+          node integration/kubesim/verify-vendor.mjs
+      - name: Prepare disposable database and apply existing migrations
+        run: |
+          node --input-type=module -e 'import pg from "pg";const c=new pg.Client({connectionString:process.env.DATABASE_URL});await c.connect();await c.query("CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;");await c.end()'
+          npm run migrate -w @kube/api
+      - name: Legacy account lifecycle regression
+        env:
+          KUBESIM_LEARNING_ENABLED: 'false'
+          KUBESIM_REQUIRE_PRACTICAL_PROOF: 'false'
+        run: npm exec -w @kube/api -- tsx src/security-smoke.ts
+      - name: Real PostgreSQL grading, isolation, rollback and bounded concurrency
+        run: npm exec -- tsx integration/kubesim/staging-db-smoke.ts
+      - name: Build staging frontend and install browser
+        env:
+          NODE_ENV: production
+        run: |
+          npm ci --ignore-scripts --prefix integration/kubesim/browser-tools
+          npm run build
+          integration/kubesim/browser-tools/node_modules/.bin/playwright install --with-deps chromium
+      - name: Real learning browser against real PostgreSQL
+        run: |
+          npm exec -- tsx integration/kubesim/staging-browser-api.ts >/tmp/kubesim65-api.log 2>&1 &
+          api=$!
+          NODE_ENV=production npm run start -w @kube/web -- --hostname 127.0.0.1 >/tmp/kubesim65-web.log 2>&1 &
+          web=$!
+          cleanup() {
+            code=$?
+            if [ "$code" -ne 0 ]; then
+              tail -n 40 /tmp/kubesim65-api.log || true
+              tail -n 40 /tmp/kubesim65-web.log || true
+            fi
+            kill "$api" "$web" 2>/dev/null || true
+            rm -f /tmp/kubesim-phase64-token
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 60); do
+            if ! kill -0 "$api" 2>/dev/null || ! kill -0 "$web" 2>/dev/null; then exit 1; fi
+            if curl -fsS http://127.0.0.1:4000/ready >/dev/null && curl -fsS http://127.0.0.1:3000/learn/pods >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4000/ready
+          node integration/kubesim/learning-browser-check.mjs chromium desktop postgres
+      - name: Verify browser writes in PostgreSQL
+        run: npm exec -- tsx integration/kubesim/staging-browser-readback.ts

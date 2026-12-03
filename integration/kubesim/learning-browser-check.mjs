@@ -1,6 +1,6 @@
 import {chromium,firefox,webkit} from './browser-tools/node_modules/playwright/index.mjs';
 import {readFileSync} from 'node:fs';
-const [engine,profile]=process.argv.slice(2),browser=await ({chromium,firefox,webkit}[engine]).launch({headless:true});
+const [engine,profile,staging]=process.argv.slice(2),browser=await ({chromium,firefox,webkit}[engine]).launch({headless:true});
 const ctx=await browser.newContext(profile==='mobile'?{viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true}:{viewport:{width:1280,height:800}});
 await ctx.addCookies([{name:'access',value:readFileSync('/tmp/kubesim-phase64-token','utf8'),url:'http://127.0.0.1:3000',httpOnly:true}]);
 await ctx.addInitScript(()=>{localStorage.setItem('kubelearn.challenges.tour.v1','seen');localStorage.setItem('kubelearn.playground.tour.v1','seen');sessionStorage.setItem('kubelearn.guest.warning.v1','seen')});
@@ -16,6 +16,13 @@ try{
  check('actual lesson resumes practical step',await see(panel().getByText('Engine ready',{exact:true})));
  const next=page.getByRole('button',{name:'Continue →',exact:true});
  check('continue locked before proof',await next.isDisabled());
+ if(staging==='postgres'){
+  const input=panel().getByRole('textbox',{name:'Exercise kubectl command',exact:true});
+  await input.focus();check('keyboard focus reaches command input',await input.evaluate(e=>document.activeElement===e));
+  await page.keyboard.press('Tab');check('keyboard reaches run control or next enabled control',await panel().evaluate(e=>e.contains(document.activeElement)));
+  check('named YAML editor and resource table',await panel().getByRole('textbox',{name:'Exercise YAML',exact:true}).count()===1&&await panel().getByRole('table').count()===1);
+  check('live status and log named',await panel().getByRole('status').count()===1&&await panel().getByRole('log',{name:'KubeSim exercise output',exact:true}).count()===1);
+ }
  await command('kubectl scale deployment/web --replicas=3');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));
  check('local objective cannot unlock continue',await next.isDisabled());
  await verify();check('authenticated server proof unlocks lesson',await next.isEnabled());
@@ -30,7 +37,8 @@ try{
  check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
  const profileResult=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');const data=await profileResult.json();
  check('score readback from local authenticated API',profileResult.ok()&&data.challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));
+ if(staging==='postgres'){await page.reload({waitUntil:'networkidle'});const persisted=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');check('score survives real route reload',persisted.ok()&&(await persisted.json()).challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));}
  await page.getByRole('button',{name:'Return to existing exercise (reset)',exact:true}).click();check('legacy challenge retained',await see(page.getByRole('heading',{name:'kubectl console',exact:true})));
  check('actual Worker sessions',workers>=4);check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));check('no page errors',errors.length===0);
- console.log('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,pass:true}));
+ console.log('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,storage:staging==='postgres'?'postgres':'mock',pass:true}));
 }catch(e){console.error('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,pass:false,failure:String(e)}));throw e}finally{await ctx.close();await browser.close()}
