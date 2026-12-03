@@ -82,6 +82,7 @@ function PlaygroundSession({goal,onPass,initialManifest,standalone=false,experim
  const workerRef=useRef<Adapter|null>(null),workerAbort=useRef<AbortController|null>(null),operation=useRef(0);
  const [workerReady,setWorkerReady]=useState(false),[workerFault,setWorkerFault]=useState('');
  const [virtualElapsed,setVirtualElapsed]=useState(0);
+ const [lines,setLines]=useState<LogLine[]>([{command:'',text:'Welcome to the Kubernetes sandbox. Try kubectl get pods.',ok:true}]);
  useEffect(()=>{
   if(!experimental)return;
   const controller=new AbortController();workerAbort.current=controller;
@@ -96,7 +97,6 @@ function PlaygroundSession({goal,onPass,initialManifest,standalone=false,experim
   return()=>{controller.abort();workerRef.current=null;workerAbort.current=null};
  },[experimental]);
  const [manifest,setManifest]=useState(initialManifest??demoManifest),[input,setInput]=useState(''),[history,setHistory]=useState<string[]>([]);
- const [lines,setLines]=useState<LogLine[]>([{command:'',text:'Welcome to the Kubernetes sandbox. Try kubectl get pods.',ok:true}]);
  const cursor=useRef(0),output=useRef<HTMLDivElement>(null),terminalInput=useRef<HTMLInputElement>(null);
  const socket=useRef<WebSocket|null>(null),pending=useRef<string|null>(null),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [online,setOnline]=useState(false),[connecting,setConnecting]=useState(false),[busy,setBusy]=useState(false),[passed,setPassed]=useState(false);

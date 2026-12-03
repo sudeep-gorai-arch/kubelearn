@@ -7,7 +7,7 @@ page.on('pageerror',e=>errors.push(String(e)));page.on('worker',()=>workers++);p
 const check=(n,ok)=>{if(!ok)throw Error(n);checks.push(n)};
 const visible=async(locator)=>{await locator.waitFor({state:'visible',timeout:30000});return true};
 const log=page.getByRole('log');const waitText=async(t)=>{await log.getByText(t,{exact:false}).last().waitFor({timeout:30000});return true};
-const run=async(command)=>{await page.getByLabel('kubectl command').fill(command);await page.getByRole('button',{name:'Run ↵',exact:true}).click();await page.getByRole('button',{name:'Get pods',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait'));};
+const run=async(command)=>{await page.getByRole('textbox',{name:'kubectl command',exact:true}).fill(command);await page.getByRole('button',{name:'Run ↵',exact:true}).click();await page.getByRole('button',{name:'Get pods',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait')&&!(document.querySelector('button[type=submit]')?.textContent==='Run ↵'&&document.querySelector('input[aria-label="kubectl command"]')?.value));};
 try{
  await page.goto('http://127.0.0.1:3000/playground',{waitUntil:'networkidle',timeout:60000});
  check('legacy default',await visible(page.locator('[data-engine=legacy]'))&&workers===0);
@@ -23,7 +23,7 @@ try{
   check('real EndpointSlice ready target',await visible(page.getByRole('button',{name:'web · 1 endpoints',exact:true})));
   await run('kubectl scale deployment web --replicas=3');await page.getByRole('button',{name:'Advance time +4s'}).click();
   check('controller reconciles scale',await visible(page.getByText('3 desired',{exact:true}))&&await visible(page.getByRole('button',{name:'web · 3 endpoints',exact:true})));
-  await page.getByLabel('Resource type').selectOption('Pod');const selector=page.getByLabel('Select a resource');await selector.selectOption({index:1});const old=(await selector.inputValue()).split('/').at(-1);
+  await page.getByLabel('Resource type',{exact:true}).selectOption('Pod');const selector=page.getByLabel('Select a resource',{exact:true});await selector.selectOption({index:1});const old=(await selector.inputValue()).split('/').at(-1);
   await page.getByRole('button',{name:'View logs'}).click();check('inspector logs',await waitText('nginx started'));
   await page.getByRole('button',{name:'Delete pod'}).click();await page.getByRole('button',{name:'Advance time +4s'}).click();
   check('deleted Pod replaced',await visible(page.getByRole('button',{name:'web · 3 endpoints',exact:true}))&&!(await selector.locator('option').allTextContents()).some(s=>s.includes(old)));
