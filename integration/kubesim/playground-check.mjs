@@ -4,7 +4,7 @@ const ctx=await browser.newContext(profile==='mobile'?{viewport:{width:390,heigh
 await ctx.addInitScript(()=>localStorage.setItem('kubelearn.playground.tour.v1','seen'));
 const page=await ctx.newPage();const errors=[],sockets=[],checks=[];let workers=0;
 page.on('pageerror',e=>errors.push(String(e)));page.on('worker',()=>workers++);page.on('websocket',s=>sockets.push(s.url()));
-const check=(n,ok)=>{if(!ok)throw Error(n);checks.push(n)};
+const check=(n,ok)=>{if(!ok)throw Error(n);checks.push(n);console.log('PHASE63_ASSERT '+JSON.stringify({engine,profile,mode,check:n,pass:true}))};
 const visible=async(locator)=>{await locator.waitFor({state:'visible',timeout:30000});return true};
 const log=page.getByRole('log');const waitText=async(t)=>{await log.getByText(t,{exact:false}).last().waitFor({timeout:30000});return true};
 const run=async(command)=>{await page.getByRole('textbox',{name:'kubectl command',exact:true}).fill(command);await page.getByRole('button',{name:'Run ↵',exact:true}).click();await page.getByRole('button',{name:'Get pods',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait')&&!(document.querySelector('button[type=submit]')?.textContent==='Run ↵'&&document.querySelector('input[aria-label="kubectl command"]')?.value));};
@@ -23,9 +23,12 @@ try{
   check('real EndpointSlice ready target',await visible(page.getByRole('button',{name:'web · 1 endpoints',exact:true})));
   await run('kubectl scale deployment web --replicas=3');await page.getByRole('button',{name:'Advance time +4s'}).click();
   check('controller reconciles scale',await visible(page.getByText('3 desired',{exact:true}))&&await visible(page.getByRole('button',{name:'web · 3 endpoints',exact:true})));
-  await page.getByLabel('Resource type',{exact:true}).selectOption('Pod');const selector=page.getByLabel('Select a resource',{exact:true});await selector.selectOption({index:1});const old=(await selector.inputValue()).split('/').at(-1);
+  await page.getByRole('combobox',{name:'Resource type',exact:true}).selectOption('Pod');const selector=page.getByRole('combobox',{name:'Select a resource',exact:true});await selector.selectOption({index:1});const old=(await selector.inputValue()).split('/').at(-1);
   await page.getByRole('button',{name:'View logs'}).click();check('inspector logs',await waitText('nginx started'));
-  await page.getByRole('button',{name:'Delete pod'}).click();await page.getByRole('button',{name:'Advance time +4s'}).click();
+  await page.getByRole('button',{name:'Delete pod'}).click();
+  await page.waitForFunction(name=>!Array.from(document.querySelectorAll('select[aria-label="Select a resource"] option')).some(o=>o.value.split('/').at(-1)===name),old);
+  await page.getByRole('button',{name:'Advance time +4s'}).click();
+  await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait'));
   check('deleted Pod replaced',await visible(page.getByRole('button',{name:'web · 3 endpoints',exact:true}))&&!(await selector.locator('option').allTextContents()).some(s=>s.includes(old)));
   check('no legacy websocket in Worker session',sockets.length===0);
   await page.getByRole('button',{name:'Start legacy session (reset)'}).click();check('explicit fresh legacy fallback',await visible(page.locator('[data-engine=legacy]'))&&await visible(page.getByText('1 desired',{exact:true})));
@@ -34,4 +37,4 @@ try{
   check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));
  }
-}finally{await ctx.close();await browser.close()}
+}catch(error){console.error('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:false,failure:String(error)}));throw error}finally{await ctx.close();await browser.close()}
