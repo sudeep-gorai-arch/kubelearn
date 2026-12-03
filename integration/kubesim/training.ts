@@ -3,7 +3,7 @@ import {Adapter,engineCommit,endpointPods,legacyEditorInput,manifests,type View}
 import {fixture} from './node.js';
 import {Session} from './vendor/packages/sdk/index.js';
 import type {Snapshot} from './vendor/packages/core/index.js';
-export const trainingVersion='phase64-v2';
+export const trainingVersion='phase64-v3';
 export const lessonIds=['pods:6','pods:7','replicasets:6','deployments:6','services:6','config:6','volumes:6','namespaces:6','ingress:6'] as const;
 export const challengeIds=['image','selector','port','replicas','namespace','rollout','compound-web','crash'] as const;
 export const companionIds:Record<string,string>={pods:'pods:6',replicasets:'replicasets:6',deployments:'deployments:6',services:'services:6',volumes:'volumes:6',namespaces:'namespaces:6',ingress:'ingress:6',config:'config:6'};
@@ -34,7 +34,15 @@ export async function trainingFixture(kind:ExerciseKind,id:string):Promise<Snaps
  try{
   if(kind==='lesson'){if(id==='volumes:6')await apply(pv);if(id==='ingress:6')await apply(service());}
   else{if(id==='namespace'){const r=await p.execute('kubectl delete deployment/web');if(r.exitCode!==0)throw Error('fixture delete');await p.advanceTime(12000);await apply(ns)}await apply(ex.manifest)}
-  await p.advanceTime(12000);return (await p.snapshot()).cluster;
+  await p.advanceTime(12000);
+  // A 12s sample can land at the restart boundary, when the container is briefly Running.
+  // Observe a genuine backoff state in bounded deterministic increments; fail fixture setup if absent.
+  if(kind==='challenge'&&id==='crash'){
+   const backoff=async()=>(await p.inspect()).some(r=>r.kind==='Pod'&&Array.isArray(r.status?.containerStatuses)&&r.status.containerStatuses.some(c=>record(record(record(c).state).waiting).reason==='CrashLoopBackOff'));
+   for(let i=0;i<8&&!await backoff();i++)await p.advanceTime(1000);
+   if(!await backoff())throw Error('Crash fixture did not reach actual CrashLoopBackOff');
+  }
+  return (await p.snapshot()).cluster;
  }finally{await p.dispose()}
 }
 export async function trainingNode(kind:ExerciseKind,id:string){

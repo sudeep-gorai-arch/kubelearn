@@ -19,13 +19,13 @@ try{
  await command('kubectl scale deployment/web --replicas=3');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));
  check('local objective cannot unlock continue',await next.isDisabled());
  await verify();check('authenticated server proof unlocks lesson',await next.isEnabled());
- await next.click();await see(panel().getByText('Engine ready',{exact:true}));
+ await next.click();await see(panel().getByRole('heading',{name:'Delete a Pod and watch it heal',exact:true}));await see(panel().getByText('Engine ready',{exact:true}));
  const row=panel().getByRole('row').filter({hasText:/Pod \/ web-/}).first();const old=(await row.getByRole('cell').first().innerText()).replace('Pod / ','');
  await command('kubectl delete pod '+old);await see(panel().getByText('Objective observed; verify to complete',{exact:true}));await verify();check('second practical self-healing verified',await next.isEnabled());
  await next.click();await see(page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}));check('existing concept demo retained',true);
  await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));check('optional demo Worker companion',true);
  await page.goto('http://127.0.0.1:3000/challenges',{waitUntil:'networkidle'});
- await page.getByRole('button',{name:/No replicas/}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
+ await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
  await command('kubectl scale deployment/web --replicas=1');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));const score=await verify();
  check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
  const profileResult=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');const data=await profileResult.json();
