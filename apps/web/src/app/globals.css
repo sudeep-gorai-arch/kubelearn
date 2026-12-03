@@ -145,7 +145,7 @@ p{color:rgb(var(--muted))}
 .shell>.nav .outline-button{margin-left:auto}.shell>.nav .brand{font-size:1.12rem}
 .panel,.quest-copy{background:rgb(var(--panel));color:rgb(var(--ink));border:1px solid var(--line);box-shadow:var(--shadow)}
 .panel{padding:clamp(18px,2.5vw,34px);border-radius:22px}
-.primary,.outline-button{transition:background .18s,transform .18s,border-color .18s;min-height:44px}
+.primary,.outline-button{transition:transform .18s,border-color .18s;min-height:44px}
 .primary,.dark .primary{background:var(--teal);color:#09272a;border:1px solid var(--teal);box-shadow:none}
 .primary:hover,.dark .primary:hover{background:#69d4c0;box-shadow:none;transform:translateY(-2px)}
 .outline-button{border-color:var(--line);background:rgb(var(--panel));color:rgb(var(--ink))}
@@ -368,7 +368,7 @@ p{color:rgb(var(--muted))}
 
 /* Header: stable active tab + sliding hover pill. */
 .site-nav-links{isolation:isolate}
-.site-nav-links a{position:relative;isolation:isolate;padding:10px 13px;border-bottom:2px solid transparent;border-radius:999px;transition:color .2s}
+.site-nav-links a{position:relative;isolation:isolate;padding:10px 13px;border-bottom:2px solid transparent;border-radius:999px;transition:transform .2s}
 .site-nav-links a[aria-current=page]{color:rgb(var(--accent));border-bottom-color:transparent;font-weight:800}
 .nav-tab-label{position:relative;z-index:1;display:inline-block;transition:transform .2s}
 .nav-selected-pill,.nav-hover-pill{position:absolute;inset:0 0 2px;border-radius:999px;pointer-events:none;z-index:0}
@@ -399,7 +399,7 @@ p{color:rgb(var(--muted))}
 .lab-header-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .lab-connection{display:flex;align-items:center;gap:8px;font-size:.77rem;font-weight:700;border-radius:999px;padding:8px 11px;background:var(--soft-teal);color:rgb(var(--accent));white-space:nowrap}
 .lab-connection i{width:9px;height:9px;border-radius:50%;background:var(--coral);flex:none}.lab-connection[data-online=true] i{background:var(--teal)}
-.lab-workspace button:not(.sim-pod){display:inline-flex;align-items:center;justify-content:center;gap:7px;max-width:100%;min-height:42px;font-size:.84rem;line-height:1.35;border-radius:11px;transition:background .16s,border-color .16s,transform .16s}
+.lab-workspace button:not(.sim-pod){display:inline-flex;align-items:center;justify-content:center;gap:7px;max-width:100%;min-height:42px;font-size:.84rem;line-height:1.35;border-radius:11px;transition:border-color .16s,transform .16s}
 .lab-workspace button:not(.sim-pod) svg{flex:none;width:17px;height:17px}
 .lab-workspace button:not(.sim-pod):hover:not(:disabled){border-color:var(--teal)}
 .lab-workspace .lab-header-actions button{padding:10px 14px}
@@ -532,7 +532,7 @@ p{color:rgb(var(--muted))}
 .challenge-progress{height:6px;width:100%;min-width:65px;overflow:hidden;border-radius:999px;background:var(--soft-teal)}
 .challenge-progress i{display:block;height:100%;border-radius:999px;background:var(--teal);transition:width .3s}
 .challenge-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:15px}
-.challenge-workspace .challenge-card:not(.sim-pod){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px;text-align:left;background:rgb(var(--panel));border:1px solid var(--line);border-radius:16px;padding:17px;color:rgb(var(--ink));position:relative;isolation:isolate;min-height:205px;transition:border-color .2s,box-shadow .2s,background .2s,transform .2s}
+.challenge-workspace .challenge-card:not(.sim-pod){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px;text-align:left;background:rgb(var(--panel));border:1px solid var(--line);border-radius:16px;padding:17px;color:rgb(var(--ink));position:relative;isolation:isolate;min-height:205px;transition:border-color .2s,box-shadow .2s,transform .2s}
 .challenge-workspace .challenge-card[aria-pressed=true]{background:var(--soft-coral);border-color:var(--coral);box-shadow:0 0 0 1px #e76f5166}
 .challenge-card-top,.challenge-card-foot{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
 .challenge-number{font-family:ui-monospace,monospace;color:rgb(var(--accent));font-size:.8rem}
@@ -710,3 +710,18 @@ p{color:rgb(var(--muted))}
 .kubesim-training .sim-terminal form input:focus-visible,
 .kubesim-training .sim-output:focus-visible{outline:3px solid #e8f2ed;outline-offset:-3px}
 .kubesim-training .challenge-resource-table:focus-visible{outline:3px solid rgb(var(--ink));outline-offset:2px}
+
+/* Apply theme-dependent text and surfaces together, with a high-contrast dark
+   palette. Keep position, border and shadow motion without interpolating colors. */
+.dark .site-nav-links a{color:#c8d9db}
+.dark .site-nav-links a[aria-current=page]{color:#8fe9d7}
+.dark .outline-button{color:#f4ede4;background:#192f38}
+.dark .outline-button:hover{background:#203f40}
+.dark .challenge-workspace .challenge-playground-link{color:#f4ede4;background:#192f38}
+.dark .challenge-workspace .lab-filters button{background:#192f38;color:#f4ede4}
+.dark .challenge-workspace .lab-filters button[aria-pressed=true]{background:#203f40;color:#8fe9d7}
+.dark .challenge-workspace .challenge-card:not(.sim-pod){background:#192f38;color:#f4ede4}
+.dark .challenge-workspace .challenge-card[aria-pressed=true]{background:#482f30}
+.dark .challenge-workspace .challenge-card-description,.dark .challenge-workspace .challenge-category{color:#c8d9db}
+.dark .challenge-workspace .challenge-number,.dark .challenge-workspace .challenge-card-foot{color:#8fe9d7}
+.dark .challenge-workspace .lab-panel button:not(.sim-pod):not(.lab-coral):not(.lab-help-button):not(.challenge-card):not(.challenge-resource-button):not(.primary):not(.outline-button){color:#f4ede4}

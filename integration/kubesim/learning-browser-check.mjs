@@ -12,6 +12,11 @@ const panel=()=>page.getByRole('region',{name:'KubeSim exercise',exact:true});
 const scans=[];
 async function axeAudit(name){
  if(staging!=='postgres'||!process.env.KUBESIM_AXE_SCRIPT)return;
+ const dark=name.endsWith('-dark');
+ await page.waitForFunction(expected=>document.documentElement.classList.contains('dark')===expected,dark);
+ // Audit actual settled UI, not intermediate animation frames. No CSS injection
+ // or disabling accessibility rules. Wait for finite animations/transitions only.
+ await page.waitForFunction(()=>document.getAnimations().filter(a=>a.playState==='running'||a.pending).every(a=>a.effect?.getComputedTiming().endTime===Infinity),null,{timeout:10000});
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:process.env.KUBESIM_AXE_SCRIPT});
  const results=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {passes:r.passes.length,incomplete:r.incomplete.length,incompleteRules:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}});
  const summary={name,...results};scans.push(summary);console.log('PHASE65_AXE '+JSON.stringify(summary));
