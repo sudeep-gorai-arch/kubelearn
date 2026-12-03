@@ -23,7 +23,7 @@ export class WorkerProvider {
  async dispose(){this.#stop('Worker disposed')}
 }
 export const createWorkerPort=():Port=>new Worker(new URL('./vendor/packages/worker/index.ts',import.meta.url),{type:'module'});
-export async function workerAdapter(makePort:()=>Port=createWorkerPort,timeout=30000,signal?:AbortSignal){
- const factory=async()=>{const p=new WorkerProvider(makePort(),timeout,signal);try{await p.init(fixture());return p}catch(e){await p.dispose();throw e}};
+export async function workerAdapter(makePort:()=>Port=createWorkerPort,timeout=30000,signal?:AbortSignal,initialCluster:Snapshot=fixture()){
+ const factory=async()=>{const p=new WorkerProvider(makePort(),timeout,signal);try{await p.init(initialCluster);return p}catch(e){await p.dispose();throw e}};
  return new Adapter(await factory(),factory);
 }

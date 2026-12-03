@@ -6,6 +6,8 @@ import {motion,useReducedMotion} from 'framer-motion';
 import {labModels,evaluateLab,checkLab,labAnswer,type Step} from '@kube/shared';
 import {accountWrite,useSession} from './session';
 import {submitQuizFeedback} from './quiz-feedback';
+import {ExerciseToggle} from './training-panel';
+const companions:Record<string,string>={pods:'pods:6',replicasets:'replicasets:6',deployments:'deployments:6',services:'services:6',volumes:'volumes:6',namespaces:'namespaces:6',ingress:'ingress:6',config:'config:6'};
 type LabStep=Extract<Step,{type:'concept-lab'}>;
 export function ConceptLab({step,quizId,onPass,visual=false,practiceOnly=false}:{visual?:boolean;practiceOnly?:boolean;step:LabStep;quizId:string;onPass:()=>void}){
  const m=labModels[step.labId],session=useSession(),reduced=useReducedMotion();
@@ -38,6 +40,7 @@ export function ConceptLab({step,quizId,onPass,visual=false,practiceOnly=false}:
   {!visual&&<div className="concept-controls">{m.controls.map((c,i)=><label key={c.label}><span>{c.label}</span><select disabled={passed||busy} value={values[i]} onChange={e=>update(i,e.target.value)}>{c.values.map(v=><option key={v} value={v}>{v}</option>)}</select>{guided&&<small>Try: {m.guide[i]}</small>}</label>)}</div>}
   <div className="concept-outcome" role="status"><span className="lab-kicker">OBSERVED RESULT</span><p>{outcome.message}</p></div>
   {outcome.events.length>0&&<div className="concept-events"><button className="outline-button" type="button" aria-expanded={showEvents} onClick={()=>setShowEvents(v=>!v)}>{showEvents?'Hide':'View'} {outcome.engine==='cluster'?'command output':'model events'} {showEvents?'−':'+'}</button>{showEvents&&<pre>{outcome.events.join('\n')}</pre>}</div>}
+  {demo&&companions[step.labId]&&<ExerciseToggle kind="lesson" id={companions[step.labId]} practiceOnly/>}
   <div className="concept-actions"><button type="button" className="outline-button" disabled={passed||busy} onClick={()=>{setValues([...m.start]);clearFeedback()}}>Reset settings</button>{demo?<button type="button" className="outline-button" onClick={()=>setValues([...m.guide])}>Show working example</button>:<button type="button" className="primary" disabled={passed||busy} onClick={()=>void verify()}>{passed?'✓ Practical complete':busy?'Verifying…':'Verify →'}</button>}</div>
   {feedback&&<p className={'concept-feedback '+(localResult===true?'passed':'retry')} role="status">{feedback}</p>}{busy&&feedback&&<p role="status">Saving your attempt…</p>}{saveError&&<p role="alert">{saveError}</p>}
  </div>

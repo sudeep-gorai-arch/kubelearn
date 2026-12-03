@@ -1,4 +1,5 @@
 import {verifiedScore} from './challenge-score';
+import {trainingEnabled,verifyTraining} from './kubesim-grade';
 import {OAuth2Client} from 'google-auth-library';
 import express,{type Request,type Response,type NextFunction} from 'express';
 import helmet from 'helmet';import cors from 'cors';import rateLimit from 'express-rate-limit';import pino from 'pino-http';import cookies from 'cookie-parser';import bcrypt from 'bcryptjs';import jwt from 'jsonwebtoken';import {randomBytes,createHash} from 'node:crypto';import {PrismaClient,Prisma} from './generated/prisma/client';import {z} from 'zod';import swagger from 'swagger-ui-express';import {lessons,lessonUnlocked,activityCalendar,dayOffset} from '@kube/shared';import {day,streak,level,quiz,publicLesson,validateYaml} from './logic';
@@ -76,6 +77,17 @@ app.post('/me/challenge',async(q,r)=>{
   });
  });
  r.json({ok:true});
+});
+// Separate default-off endpoint; legacy scores and progress remain backwards compatible.
+const trainingLimit=rateLimit({windowMs:60000,limit:12});
+app.post('/me/kubesim/verify',trainingLimit,async(q,r)=>{
+ const userId=await auth(q);if(!trainingEnabled())throw err(404,'KubeSim assessment unavailable');
+ const result=await verifyTraining(q.body);if(!result)throw err(400,'Submit a completed supported exercise');
+ if(result.score){const score=result.score,{challengeId,stars,commands}=score;await db.$transaction(async tx=>{
+  await tx.challengeScore.createMany({data:[{userId,...score}],skipDuplicates:true});
+  await tx.challengeScore.updateMany({where:{userId,challengeId,OR:[{stars:{lt:stars}},{stars,commands:{gt:commands}}]},data:score});
+ })}
+ r.json(result);
 });
 app.post('/me/review',async(q,r)=>{const userId=await auth(q);const b=z.object({lessonId:z.string()}).strict().parse(q.body);const p=await db.progress.findUnique({where:{userId_lessonId:{userId,lessonId:b.lessonId}}});if(!p?.completedAt)throw err(409,'Complete the lesson first');await db.$transaction(async tx=>{const old=await tx.reviewSchedule.findUnique({where:{userId_lessonId:{userId,lessonId:b.lessonId}}});const stage=old?.stage??0;const at=old?.reviewedAt??p.completedAt!;if(stage>=3||Date.now()-at.getTime()<[1,3,7][stage]*86400000)throw err(409,'Review is not due yet');await tx.reviewSchedule.upsert({where:{userId_lessonId:{userId,lessonId:b.lessonId}},create:{userId,lessonId:b.lessonId,stage:1},update:{stage:stage+1,reviewedAt:new Date()}})});r.json({ok:true})});
 app.post('/me/playground',async(q,r)=>{const userId=await auth(q);const b=z.object({ok:z.boolean()}).strict().parse(q.body);await db.playgroundStats.upsert({where:{userId},create:{userId,commands:1,successful:b.ok?1:0},update:{commands:{increment:1},successful:{increment:b.ok?1:0}}});r.json({ok:true})});

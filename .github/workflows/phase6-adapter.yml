@@ -19,7 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node integration/kubesim/verify-vendor.mjs
       - run: npm exec -- tsc --project integration/kubesim/tsconfig.json
-      - run: npm exec -- vitest run integration/kubesim/adapter.test.ts integration/kubesim/compatibility.test.ts integration/kubesim/playground-provider.test.ts
+      - run: npm exec -- vitest run integration/kubesim/adapter.test.ts integration/kubesim/compatibility.test.ts integration/kubesim/playground-provider.test.ts integration/kubesim/training.test.ts
   live-baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 6
