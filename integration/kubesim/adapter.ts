@@ -1,0 +1,89 @@
+import {parseAllDocuments,visit,isAlias,isNode} from 'yaml';
+import type {CommandResult,Resource} from './vendor/packages/contracts/index.js';
+export const engineCommit='03a71ec4b8c8a41b751639250831342a18f90c6d';
+export const fixtureVersion='kubelearn-demo-v1';
+export const enabled=(flag:unknown)=>flag==='true';
+export interface Provider {execute(command:string,id?:string,stdin?:string):Promise<CommandResult>;inspect():Promise<Resource[]>;advanceTime(ms:number):Promise<void>;snapshot():Promise<unknown>;restore(s:unknown):Promise<void>;dispose():Promise<void>}
+export type Factory=()=>Promise<Provider>;
+const size=(x:string)=>new TextEncoder().encode(x).length;
+const key=(r:Resource)=>r.kind+'/'+(r.metadata.namespace??'')+'/'+r.metadata.name;
+type View={key:string;uid?:string;kind:string;name:string;namespace:string;labels:Record<string,string>;spec:Record<string,unknown>;status?:string;owner?:string;node?:string;data?:unknown;ready?:boolean};
+const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};
+export function project(resources:Resource[]):View[]{
+ const owners=new Map(resources.map(r=>[r.metadata.uid,key(r)]));
+ return resources.map(r=>{
+  const s=r.status??{},spec=structuredClone(r.spec??{}),owner=r.metadata.ownerReferences?.find(o=>o.controller===true);
+  const waits=(Array.isArray(s.containerStatuses)?s.containerStatuses:[]).map(x=>obj(obj(obj(x).state).waiting).reason).filter(x=>typeof x==='string');
+  const ready=(Array.isArray(s.conditions)?s.conditions.map(obj):[]).find(c=>c.type==='Ready');
+  const status=r.kind==='Node'?(ready?.status==='True'?'Ready':ready?.status==='False'?'NotReady':undefined):r.kind==='Pod'?(waits[0]??s.phase):s.phase;
+  return {key:key(r),uid:r.metadata.uid,kind:r.kind,name:r.metadata.name,namespace:r.metadata.namespace??'',labels:{...r.metadata.labels},spec,status:typeof status==='string'?status:undefined,owner:owner?owners.get(owner.uid):undefined,node:typeof spec.nodeName==='string'?spec.nodeName:undefined,data:structuredClone(r.data),ready:ready?ready.status==='True':undefined};
+ });
+}
+export function diff(before:View[],after:View[]){
+ const identity=(r:View)=>r.uid??r.key;
+ const a=new Map(before.map(r=>[identity(r),r])),b=new Map(after.map(r=>[identity(r),r]));
+ return {added:after.filter(r=>!a.has(identity(r))),removed:before.filter(r=>!b.has(identity(r))),changed:after.flatMap(r=>{const old=a.get(identity(r));return old&&JSON.stringify(old)!==JSON.stringify(r)?[{before:old,after:r}]:[]})};
+}
+function validate(v:unknown,depth=0):void{
+ if(depth>32)throw Error('Manifest nesting limit');
+ if(v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return;
+ if(Array.isArray(v)){for(const i of v)validate(i,depth+1);return}
+ if(typeof v!=='object')throw Error('Unsupported manifest value');
+ for(const [k,x] of Object.entries(v)){if(['__proto__','constructor','prototype'].includes(k))throw Error('Unsafe manifest key');validate(x,depth+1)}
+}
+export function manifests(source:string):string[]{
+ if(size(source)>16384)throw Error('Manifest exceeds 16 KiB');
+ const docs=parseAllDocuments(source,{uniqueKeys:true,strict:true,schema:'core'});
+ if(docs.length<1||docs.length>8)throw Error('Manifest document count limit');
+ return docs.map(d=>{
+  if(d.errors.length||d.warnings.length)throw Error('Invalid YAML: '+(d.errors[0]?.message??d.warnings[0]?.message));
+  visit(d,(_key,node)=>{if(isAlias(node)||isNode(node)&&(('anchor' in node&&node.anchor)||node.tag))throw Error('Aliases, anchors and explicit tags are unsupported')});
+  const v=d.toJS({maxAliasCount:0});
+  if(v===null||typeof v!=='object'||Array.isArray(v))throw Error('Manifest must be a mapping');
+  validate(v);const json=JSON.stringify(v);if(size(json)>16384)throw Error('Converted manifest exceeds 16 KiB');return json;
+ });
+}
+export type Result={results:CommandResult[];state:View[];diff:ReturnType<typeof diff>;ok:boolean;text:string;revision:string;virtualTime:number};
+const inputsFor=(command:string,stdin?:string)=>(stdin!==undefined&&/^kubectl (apply|create|delete) -f -$/.test(command)?manifests(stdin):[stdin]);
+export class Adapter {
+ #busy=false;#poisoned=false;#disposed=false;#used=0;
+ #journal=new Map<string,{command:string;stdin?:string;result:Result}>();
+ constructor(private provider:Provider,private factory:Factory){}
+ async #exclusive<T>(fn:()=>Promise<T>):Promise<T>{
+  if(this.#disposed||this.#poisoned)throw Error('Session unavailable; restart explicitly');
+  if(this.#busy)throw Error('Operation already in flight');
+  this.#busy=true;try{return await fn()}finally{this.#busy=false}
+ }
+ async inspect(){return this.#exclusive(async()=>project(await this.provider.inspect()))}
+ async #run(id:string,command:string,stdin?:string):Promise<Result>{
+  if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!command.trim()||command.length>512||stdin!==undefined&&size(stdin)>16384)throw Error('Invalid operation');
+  const prior=this.#journal.get(id);if(prior){if(prior.command!==command||prior.stdin!==stdin)throw Error('Operation ID conflict');return structuredClone(prior.result)}
+  if(this.#journal.size>=100)throw Error('Operation limit; restart explicitly');
+  const inputs=inputsFor(command,stdin);
+  if(this.#used+inputs.length>128)throw Error('Request journal limit; restart explicitly');
+  const before=project(await this.provider.inspect()),results:CommandResult[]=[];
+  try{
+   for(let i=0;i<inputs.length;i++){
+    this.#used++;
+    const r=await this.provider.execute(command,id+':'+i,inputs[i]);results.push(r);
+    if(r.exitCode!==0)break;
+   }
+   const state=project(await this.provider.inspect()),last=results.at(-1)!;
+   const result:Result={results,state,diff:diff(before,state),ok:results.every(r=>r.exitCode===0),text:results.map(r=>[r.stdout,r.stderr].filter(Boolean).join('\n')).join('\n'),revision:last.revision,virtualTime:last.virtualTime};
+   this.#journal.set(id,{command,stdin,result:structuredClone(result)});return result;
+  }catch(err){this.#poisoned=true;throw new Error('Uncertain operation outcome; restart explicitly',{cause:err})}
+ }
+ async execute(id:string,command:string,stdin?:string){return this.#exclusive(()=>this.#run(id,command,stdin))}
+ async advanceTime(ms:number){return this.#exclusive(async()=>{if(!Number.isSafeInteger(ms)||ms<0||ms>12000)throw Error('Virtual time limit');try{await this.provider.advanceTime(ms);return project(await this.provider.inspect())}catch(e){this.#poisoned=true;throw e}})}
+ async preview(command:string,stdin?:string){return this.#exclusive(async()=>{
+  if(!command.trim()||command.length>512||stdin!==undefined&&size(stdin)>16384)throw Error('Invalid operation');
+  const inputs=inputsFor(command,stdin),snapshot=await this.provider.snapshot(),clone=await this.factory();
+  try{
+   await clone.restore(snapshot);
+   const before=project(await clone.inspect()),results:CommandResult[]=[];
+   for(const input of inputs){const r=await clone.execute(command,undefined,input);results.push(r);if(r.exitCode!==0)break}
+   const state=project(await clone.inspect());return {results,state,diff:diff(before,state),ok:results.every(r=>r.exitCode===0)};
+  }finally{await clone.dispose()}
+ })}
+ async dispose(){if(this.#busy)throw Error('Operation already in flight');if(this.#disposed)return;this.#disposed=true;await this.provider.dispose()}
+}

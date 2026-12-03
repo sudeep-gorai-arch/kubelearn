@@ -1,0 +1,27 @@
+import type {CommandResult,Resource} from './vendor/packages/contracts/index.js';
+import type {Snapshot} from './vendor/packages/core/index.js';
+import {Adapter} from './adapter.js';
+import {fixture} from './node.js';
+export interface Port {postMessage(message:unknown):void;addEventListener(type:'message'|'error'|'messageerror',listener:EventListener):void;removeEventListener(type:'message'|'error'|'messageerror',listener:EventListener):void;terminate():void}
+export class WorkerProvider {
+ #id=0;#closed=false;#pending?:{id:number;resolve:(v:unknown)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>};
+ #message:EventListener=(event)=>{const m=(event as MessageEvent).data,p=this.#pending;if(!p||!m||m.id!==p.id)return;this.#pending=undefined;clearTimeout(p.timer);if(typeof m.error==='string')p.reject(Error(m.error));else if(Object.hasOwn(m,'result'))p.resolve(m.result);else p.reject(Error('Malformed Worker response'))};
+ #error:EventListener=()=>this.#stop('Worker transport failed');
+ constructor(private port:Port,private timeout=30000){for(const type of ['message','error','messageerror'] as const)port.addEventListener(type,type==='message'?this.#message:this.#error)}
+ #stop(reason:string){if(this.#closed)return;this.#closed=true;const p=this.#pending;this.#pending=undefined;if(p){clearTimeout(p.timer);p.reject(Error(reason))}for(const type of ['message','error','messageerror'] as const)this.port.removeEventListener(type,type==='message'?this.#message:this.#error);this.port.terminate()}
+ #call<T>(method:string,args:unknown[]=[],extra:Record<string,unknown>={}):Promise<T>{
+  if(this.#closed||this.#pending)return Promise.reject(Error('Worker unavailable or busy'));
+  return new Promise<T>((resolve,reject)=>{const id=++this.#id;const timer=setTimeout(()=>this.#stop('Worker timeout; outcome unknown'),this.timeout);this.#pending={id,resolve:v=>resolve(v as T),reject,timer};try{this.port.postMessage({id,method,args,...extra})}catch{this.#stop('Worker send failed')}})
+ }
+ async init(initialCluster:Snapshot){await this.#call('init',[],{seed:555,initialCluster})}
+ execute(command:string,id?:string,stdin?:string){return this.#call<CommandResult>('execute',[command,id,stdin])}
+ inspect(){return this.#call<Resource[]>('inspect')}
+ advanceTime(ms:number){return this.#call<void>('advanceTime',[ms])}
+ snapshot(){return this.#call<unknown>('snapshot')}
+ restore(s:unknown){return this.#call<void>('restore',[s])}
+ async dispose(){this.#stop('Worker disposed')}
+}
+export async function workerAdapter(makePort:()=>Port=()=>new Worker(new URL('./vendor/packages/worker/index.ts',import.meta.url),{type:'module'})){
+ const factory=async()=>{const p=new WorkerProvider(makePort());try{await p.init(fixture());return p}catch(e){await p.dispose();throw e}};
+ return new Adapter(await factory(),factory);
+}

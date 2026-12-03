@@ -1,0 +1,49 @@
+{
+  "commit": "03a71ec4b8c8a41b751639250831342a18f90c6d",
+  "files": [
+    {
+      "path": "packages/contracts/index.d.ts",
+      "sha": "c5063d25e30f02658fdaefa4227cd2dcd83d5d03"
+    },
+    {
+      "path": "packages/core/index.ts",
+      "sha": "b7918c7792413871e5d1e34c97ea6bed52755315"
+    },
+    {
+      "path": "packages/core/jobs.ts",
+      "sha": "50b551806117912eeb9ab8b1fba807b01854e325"
+    },
+    {
+      "path": "packages/core/lifecycle.ts",
+      "sha": "76473ef0e653de85f9888fd47bfe1881caea8c33"
+    },
+    {
+      "path": "packages/core/replicas.ts",
+      "sha": "7bde87f3bb33748b4f52803a4f53859bcda79c74"
+    },
+    {
+      "path": "packages/core/scheduler.ts",
+      "sha": "23300addaea421dfa9fe97c0f3a07823239e4253"
+    },
+    {
+      "path": "packages/sdk/cli.ts",
+      "sha": "3379f111de68dbe7cb0db426366d1173f4ebf0c9"
+    },
+    {
+      "path": "packages/sdk/index.ts",
+      "sha": "93c5f66a3b313a1938065c11f53d42c90d0dd277"
+    },
+    {
+      "path": "packages/sdk/manifest.ts",
+      "sha": "fde8a5146c6f1efdc2b402021d1ae81b87718e85"
+    },
+    {
+      "path": "packages/worker/index.ts",
+      "sha": "9d9a1c268fd72dd304a9b37f173b8e8f000b5f18"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "sha": "21c0c8c4580d3740fe4ee1e08029d67edbb38f12"
+    }
+  ]
+}
