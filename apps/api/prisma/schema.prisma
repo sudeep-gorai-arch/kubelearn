@@ -102,3 +102,10 @@ model LearningBookmark {
  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
  @@id([userId,lessonId])
 }
+
+// Only a digest of a short-lived Google sign-in nonce, not the token or identity.
+model OAuthNonce {
+ hash String @id
+ expires DateTime
+ @@index([expires])
+}

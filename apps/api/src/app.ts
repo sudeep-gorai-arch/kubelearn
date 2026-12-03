@@ -46,7 +46,19 @@ const authLimit=rateLimit({windowMs:60000,limit:10});app.post('/auth/signup',aut
 const googleClientId=process.env.GOOGLE_CLIENT_ID;
 const googleClient=new OAuth2Client(googleClientId);
 const nonceCookie={...cookie,maxAge:5*60*1000};
-app.get('/auth/google/nonce',authLimit,(_q,r)=>{if(!googleClientId)throw err(503,'Google sign-in unavailable');const nonce=randomBytes(32).toString('hex');r.cookie('google_nonce',jwt.sign({nonce,purpose:'google-login'},secret,{expiresIn:'5m',algorithm:'HS256'}),nonceCookie);r.json({nonce})});
+const nonceGuard=()=>process.env.KUBESIM_OAUTH_NONCE_GUARD==='true';
+app.get('/auth/google/nonce',authLimit,async(_q,r)=>{
+ if(!googleClientId)throw err(503,'Google sign-in unavailable');
+ const nonce=randomBytes(32).toString('hex');
+ if(nonceGuard()){
+  const now=new Date();
+  await db.$transaction(async tx=>{
+   await tx.oAuthNonce.deleteMany({where:{expires:{lte:now}}});
+   await tx.oAuthNonce.create({data:{hash:hash(nonce),expires:new Date(now.getTime()+300000)}});
+  });
+ }
+ r.cookie('google_nonce',jwt.sign({nonce,purpose:'google-login'},secret,{expiresIn:'5m',algorithm:'HS256'}),nonceCookie);r.json({nonce})
+});
 app.post('/auth/google',authLimit,async(q,r)=>{
  if(!googleClientId)throw err(503,'Google sign-in unavailable');
  if(secure&&!origins.includes(q.headers.origin||''))throw err(403,'Origin denied');
@@ -57,6 +69,12 @@ app.post('/auth/google',authLimit,async(q,r)=>{
  let payload;
  try{payload=(await googleClient.verifyIdToken({idToken:b.idToken,audience:googleClientId})).getPayload()}catch{throw err(401,'Invalid Google credential')}
  if(!payload?.sub||!payload.email||!payload.email_verified||(payload as {nonce?:string}).nonce!==nonce)throw err(401,'Invalid Google credential');
+ // Atomic consume across API processes. A valid signed cookie is not sufficient:
+ // exactly one request can delete the unexpired matching nonce row.
+ if(nonceGuard()){
+  const consumed=await db.oAuthNonce.deleteMany({where:{hash:hash(nonce),expires:{gt:new Date()}}});
+  if(consumed.count!==1)throw err(401,'Sign-in expired. Reload and try again.')
+ }
  // Google's subject is the stable identity. Never auto-link by email.
  const email=z.string().email().max(254).parse(payload.email.toLowerCase());
  const name=[payload.name,[payload.given_name,payload.family_name].filter(Boolean).join(' ')].find(v=>typeof v==='string'&&v.trim())?.trim().slice(0,150)??null;let picture:string|null=null;try{const url=new URL(payload.picture??'');if(url.protocol==='https:'&&url.hostname.endsWith('.googleusercontent.com')&&url.href.length<=2048)picture=url.href}catch{}

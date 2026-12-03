@@ -9,6 +9,13 @@ page.on('worker',()=>workers++);page.on('pageerror',e=>errors.push(String(e)));
 const check=(name,ok)=>{if(!ok)throw Error(name);checks.push(name);console.log('PHASE64_ASSERT '+JSON.stringify({engine,profile,name,pass:true}))};
 const see=async l=>{await l.waitFor({state:'visible',timeout:30000});return true};
 const panel=()=>page.getByRole('region',{name:'KubeSim exercise',exact:true});
+const scans=[];
+async function axeAudit(name){
+ if(staging!=='postgres'||!process.env.KUBESIM_AXE_SCRIPT)return;
+ await page.addScriptTag({path:process.env.KUBESIM_AXE_SCRIPT});
+ const results=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {passes:r.passes.length,incomplete:r.incomplete.length,violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}});
+ const summary={name,...results};scans.push(summary);console.log('PHASE65_AXE '+JSON.stringify(summary));
+}
 const command=async(c)=>{const p=panel();await p.getByRole('textbox',{name:'Exercise kubectl command',exact:true}).fill(c);await p.getByRole('button',{name:'Run command',exact:true}).click()};
 const verify=async()=>{const response=page.waitForResponse(r=>r.url().endsWith('/api/kubelearn/me/kubesim/verify')&&r.request().method()==='POST');await panel().getByRole('button',{name:'Verify exercise',exact:true}).click();const r=await response;const body=await r.json();if(r.status()!==200||!body.correct)throw Error('Server rejected '+r.status());await see(panel().getByText('Exercise verified',{exact:true}));return body};
 try{
@@ -22,6 +29,7 @@ try{
   await input.fill('kubectl get pods');await page.keyboard.press('Tab');const runButton=panel().getByRole('button',{name:'Run command',exact:true});check('keyboard reaches run control or next enabled control',await runButton.evaluate(e=>document.activeElement===e));await input.fill('');
   check('named YAML editor and resource table',await panel().getByRole('textbox',{name:'Exercise YAML',exact:true}).count()===1&&await panel().getByRole('table').count()===1);
   check('live status and log named',await panel().getByRole('status').count()===1&&await panel().getByRole('log',{name:'KubeSim exercise output',exact:true}).count()===1);
+  await axeAudit('practical-ready-light');
  }
  await command('kubectl scale deployment/web --replicas=3');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));
  check('local objective cannot unlock continue',await next.isDisabled());
@@ -35,10 +43,12 @@ try{
  await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
  await command('kubectl scale deployment/web --replicas=1');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));const score=await verify();
  check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
+ await axeAudit('challenge-verified-light');
  const profileResult=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');const data=await profileResult.json();
  check('score readback from local authenticated API',profileResult.ok()&&data.challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));
  if(staging==='postgres'){await page.reload({waitUntil:'networkidle'});const persisted=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');check('score survives real route reload',persisted.ok()&&(await persisted.json()).challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));}
  await page.getByRole('button',{name:'Return to existing exercise (reset)',exact:true}).click();check('legacy challenge retained',await see(page.getByRole('heading',{name:'kubectl console',exact:true})));
  check('actual Worker sessions',workers>=4);check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));check('no page errors',errors.length===0);
+ if(staging==='postgres'&&process.env.KUBESIM_AXE_SCRIPT){check('two full-route WCAG axe scans completed',scans.length===2&&scans.every(s=>s.passes>0));check('no serious or critical automated accessibility violations',scans.every(s=>s.violations.every(v=>!['serious','critical'].includes(v.impact))))}
  console.log('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,storage:staging==='postgres'?'postgres':'mock',pass:true}));
 }catch(e){console.error('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,pass:false,failure:String(e)}));throw e}finally{await ctx.close();await browser.close()}

@@ -27,6 +27,7 @@ jobs:
       DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kubelearn_test?schema=kubelearn
       KUBESIM_STAGING_CI: 'true'
       KUBESIM_ACCOUNT_WRITE_GUARD: 'true'
+      KUBESIM_OAUTH_NONCE_GUARD: 'true'
       NODE_ENV: test
       KUBESIM_LEARNING_ENABLED: 'true'
       KUBESIM_REQUIRE_PRACTICAL_PROOF: 'true'
@@ -62,6 +63,8 @@ jobs:
         run: npm exec -w @kube/api -- tsx src/security-smoke.ts
       - name: Real PostgreSQL grading, isolation, rollback and bounded concurrency
         run: npm exec -- tsx integration/kubesim/staging-db-smoke.ts
+      - name: Single-use OAuth nonce and concurrent replay security
+        run: npm exec -- tsx integration/kubesim/staging-oauth-smoke.ts
       - name: Sustained multi-account HTTP replay and account quota
         run: npm exec -- tsx integration/kubesim/staging-load.ts
       - name: Build staging frontend and install browser
@@ -69,6 +72,8 @@ jobs:
           NODE_ENV: production
         run: |
           npm ci --include=dev --ignore-scripts --prefix integration/kubesim/browser-tools
+          npm install --prefix /tmp/kubelearn65-axe --ignore-scripts --no-audit --no-fund --save-exact axe-core@4.10.3
+          npm audit --prefix /tmp/kubelearn65-axe --audit-level=low
           npm run build
           integration/kubesim/browser-tools/node_modules/.bin/playwright install --with-deps chromium
       - name: Real learning browser against real PostgreSQL
@@ -93,6 +98,6 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:4000/ready
-          node integration/kubesim/learning-browser-check.mjs chromium desktop postgres
+          KUBESIM_AXE_SCRIPT=/tmp/kubelearn65-axe/node_modules/axe-core/axe.min.js node integration/kubesim/learning-browser-check.mjs chromium desktop postgres
       - name: Verify browser writes in PostgreSQL
         run: npm exec -- tsx integration/kubesim/staging-browser-readback.ts
