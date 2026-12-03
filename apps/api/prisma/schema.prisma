@@ -32,6 +32,9 @@ model Session {
  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
  hash String
  expires DateTime
+ // Nullable for pre-integration sessions; root id is the initial family.
+ familyId String?
+ @@index([userId,familyId])
 }
 model Progress {
  userId String

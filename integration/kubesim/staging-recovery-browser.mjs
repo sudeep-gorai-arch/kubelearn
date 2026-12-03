@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {chromium} from './browser-tools/node_modules/playwright/index.mjs';
+import {readFileSync} from 'node:fs';
+const base='http://127.0.0.1:3000',browser=await chromium.launch({headless:true}),ctx=await browser.newContext({viewport:{width:1280,height:800}});
+const checks=[],errors=[];const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));
+const check=(name,ok)=>{assert(ok,name);checks.push(name);console.log('PHASE66_RECOVERY_ASSERT '+JSON.stringify({name,pass:true}))};
+const profile=async()=>{const r=await ctx.request.get(base+'/api/kubelearn/me');assert.equal(r.status(),200);return r.json()};
+const panel=()=>page.getByRole('region',{name:'Practical proof recovery',exact:true});
+const exercise=()=>panel().getByRole('region',{name:'KubeSim exercise',exact:true});
+const solve=async command=>{await exercise().getByText('Engine ready',{exact:true}).waitFor();await exercise().getByRole('textbox',{name:'Exercise kubectl command',exact:true}).fill(command);await exercise().getByRole('button',{name:'Run command',exact:true}).click();await exercise().getByText('Objective observed; verify to complete',{exact:true}).waitFor();await exercise().getByRole('button',{name:'Verify exercise',exact:true}).click();await exercise().getByText('Exercise verified',{exact:true}).waitFor();await panel().getByRole('button',{name:'Return to saved lesson',exact:true}).click()};
+try{
+ await ctx.addCookies([{name:'access',value:readFileSync('/tmp/kubesim-phase66-recovery-token','utf8'),url:base,httpOnly:true}]);
+ await ctx.addInitScript(()=>{localStorage.setItem('theme','light');sessionStorage.setItem('kubelearn.guest.warning.v1','seen')});
+ const before=await profile();
+ await page.goto(base+'/learn/pods?mode=guided',{waitUntil:'networkidle'});
+ await page.getByText('Step 9 of',{exact:false}).waitFor();
+ await panel().getByRole('button',{name:'Check missing practical proofs',exact:true}).click();
+ await panel().getByText('2 earlier practical proofs missing.',{exact:true}).waitFor();
+ check('unfinished learner identifies both missing earlier proofs',true);
+ await panel().getByRole('button',{name:/Recover step 7:/}).click();
+ await solve('kubectl scale deployment/web --replicas=3');
+ await panel().getByText('1 earlier practical proof missing.',{exact:true}).waitFor();
+ await panel().getByRole('button',{name:/Recover step 8:/}).click();
+ await exercise().getByText('Engine ready',{exact:true}).waitFor();
+ const name=(await exercise().getByRole('row').filter({hasText:/Pod \/ web-/}).first().getByRole('cell').first().innerText()).replace('Pod / ','');
+ await solve('kubectl delete pod '+name);
+ await panel().getByText('No earlier practical proofs missing.',{exact:true}).waitFor();
+ const after=await profile();
+ check('both verified without overwriting lesson position or XP',after.progress.find(p=>p.lessonId==='pods')?.position===8&&before.xp===after.xp&&before.correctAttempts===after.correctAttempts);
+ await page.reload({waitUntil:'networkidle'});await page.getByText('Step 9 of',{exact:false}).waitFor();
+ await panel().getByRole('button',{name:'Check missing practical proofs',exact:true}).click();
+ await panel().getByText('No earlier practical proofs missing.',{exact:true}).waitFor();
+ check('recovery persists after reload',errors.length===0);
+ // Simulate stale server response at the browser boundary (not actual deploy).
+ await page.route('**/api/kubelearn/me/kubesim/recovery/pods',route=>route.fulfill({json:{engineCommit:'stale',trainingVersion:'stale',enabled:true,strict:true,completed:false,missing:[]}}));
+ await panel().getByRole('button',{name:'Check missing practical proofs',exact:true}).click();
+ await panel().getByText(/Learning versions differ/).waitFor();
+ check('mixed version client refuses stale recovery status',await panel().getByRole('button',{name:/Recover step/}).count()===0);
+ console.log('PHASE66_RECOVERY '+JSON.stringify({pass:true,checks,errors}));
+}catch(e){console.error('PHASE66_RECOVERY '+JSON.stringify({pass:false,checks,errors,failure:String(e)}));throw e}finally{await ctx.close();await browser.close()}

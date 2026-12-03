@@ -108,10 +108,11 @@ try{
   check('queued old-session grading rejected after '+action);
  }
  // Refresh races: real database lock waiters establish order. Both tokens are
- // synthetic and no credentials are printed. Guarded logout intentionally revokes
- // every session of the initially authenticated account, including a rotated successor.
+ // synthetic and no credentials are printed. Guarded logout revokes only the
+ // initially authenticated session family, including a rotated successor.
  for(const action of ['reset','logout','refresh'] as const){
   const identity=await createIdentity('refresh-race-'+action),race=app();
+  const other=action==='logout'?await db.session.create({data:{userId:identity.id,hash:randomBytes(32).toString('hex'),expires:new Date(Date.now()+3600000)}}):null;
   let unlock!:()=>void,locked!:()=>void;
   const release=new Promise<void>(r=>{unlock=r}),acquired=new Promise<void>(r=>{locked=r});
   const hold=db.$transaction(async tx=>{await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'kubelearn-account:'+identity.id},0))`;locked();await release},{timeout:12000});
@@ -127,11 +128,53 @@ try{
   }finally{unlock();await hold}
   const [one,two]=await Promise.all([first!,second!]);
   assert.equal(one.status,200);assert.equal(two.status,action==='logout'?200:401);
-  const sessions=await db.session.count({where:{userId:identity.id}});assert.equal(sessions,action==='logout'?0:1);
+  const sessions=await db.session.count({where:{userId:identity.id}});assert.equal(sessions,1);
   assert.equal((await request(race).get('/me').set('Cookie',identity.cookie)).status,401);
-  if(action==='logout'){const successor=(one.headers['set-cookie'] as unknown as string[]).find(c=>c.startsWith('access='))!.split(';')[0];assert.equal((await request(race).get('/me').set('Cookie',successor)).status,401)}
+  if(action==='logout'){const successor=(one.headers['set-cookie'] as unknown as string[]).find(c=>c.startsWith('access='))!.split(';')[0];assert.equal((await request(race).get('/me').set('Cookie',successor)).status,401);const independent='access='+jwt.sign({sid:other!.id},secret,{subject:identity.id,algorithm:'HS256',expiresIn:'1h'});assert.equal((await request(race).get('/me').set('Cookie',independent)).status,200)}
   check('refresh race '+action+' rejects replay or revokes successor');
  }
+ // Session family compatibility: existing NULL root, two sequential rotations,
+ // mixed live credentials rejected, stale original credentials cannot revoke successor.
+ const family=await createIdentity('session-family'),familyApp=app();
+ const otherRefresh=randomBytes(32).toString('hex'),other=await db.session.create({data:{userId:family.id,hash:createHash('sha256').update(otherRefresh).digest('hex'),expires:new Date(Date.now()+3600000)}});
+ const otherCookie='access='+jwt.sign({sid:other.id},secret,{subject:family.id,algorithm:'HS256',expiresIn:'1h'});
+ assert.equal((await post(familyApp,family.cookie+'; refresh='+otherRefresh,'/auth/logout',{})).status,400);
+ const extract=(r:request.Response,name:string)=>(r.headers['set-cookie'] as unknown as string[]).find(c=>c.startsWith(name+'='))!.split(';')[0];
+ const r1=await post(familyApp,family.refresh,'/auth/refresh',{});assert.equal(r1.status,200);
+ const r2=await post(familyApp,extract(r1,'refresh'),'/auth/refresh',{});assert.equal(r2.status,200);
+ const latest=extract(r2,'access');
+ assert.equal((await post(familyApp,family.cookie+'; '+family.refresh,'/auth/logout',{})).status,200);
+ assert.equal((await request(familyApp).get('/me').set('Cookie',latest)).status,200);
+ assert.equal((await request(familyApp).get('/me').set('Cookie',otherCookie)).status,200);
+ assert.equal((await post(familyApp,latest,'/auth/logout',{})).status,200);
+ assert.equal((await request(familyApp).get('/me').set('Cookie',latest)).status,401);
+ assert.equal((await request(familyApp).get('/me').set('Cookie',otherCookie)).status,200);
+ assert.equal(await db.session.count({where:{userId:family.id}}),1);
+ check('session scoped logout preserves independent device; stale and mixed credentials cannot revoke successor');
+ // Mixed frontend/backend policy and proof version: no inference from position,
+ // no current proof from stale records, completed learners remain exempt.
+ const compat=app(),recovery=await createIdentity('proof-recovery');
+ await db.progress.createMany({data:[...prior.map(l=>({userId:recovery.id,lessonId:l.id,position:0,completedAt:new Date(),xp:l.xp})),{userId:recovery.id,lessonId:'pods',position:8}]});
+ for(const q of quizRows)assert.equal((await post(compat,recovery.cookie,'/quizzes/pods:'+q.id+'/submit',{answer:q.answer})).status,200);
+ await db.quizAttempt.create({data:{userId:recovery.id,quizId:'kubesim-proof:stale:pods:6',correct:true}});
+ const status=(c:string)=>request(compat).get('/me/kubesim/recovery/pods').set('Cookie',c);
+ assert.equal((await request(compat).get('/me/kubesim/recovery/pods')).status,401);
+ const missing=await status(recovery.cookie);assert.equal(missing.status,200);assert.deepEqual(missing.body.missing.map((p:{position:number})=>p.position),[6,7]);assert.equal(missing.body.trainingVersion,trainingPin.trainingVersion);
+ assert.equal((await post(compat,recovery.cookie,'/progress',complete)).status,409);
+ assert.equal((await post(compat,recovery.cookie,'/me/kubesim/verify',{...scale,trainingVersion:'stale'})).status,400);
+ assert.equal((await post(compat,recovery.cookie,'/me/kubesim/verify',scale)).status,200);
+ assert.deepEqual((await status(recovery.cookie)).body.missing.map((p:{position:number})=>p.position),[7]);
+ assert.equal((await post(compat,recovery.cookie,'/me/kubesim/verify',heal)).status,200);
+ assert.equal((await status(recovery.cookie)).body.missing.length,0);
+ assert.equal((await db.progress.findUniqueOrThrow({where:{userId_lessonId:{userId:recovery.id,lessonId:'pods'}}})).position,8);
+ assert.equal((await post(compat,recovery.cookie,'/progress',complete)).body.award,pod.xp);
+ assert.equal((await post(compat,recovery.cookie,'/progress',complete)).body.award,0);
+ assert.equal((await status(recovery.cookie)).body.completed,true);
+ process.env.KUBESIM_REQUIRE_PRACTICAL_PROOF='false';process.env.KUBESIM_LEARNING_ENABLED='false';
+ const off=await status(recovery.cookie);assert.equal(off.body.enabled,false);assert.equal(off.body.strict,false);
+ assert.equal((await post(compat,recovery.cookie,'/me/kubesim/verify',scale)).status,404);
+ process.env.KUBESIM_LEARNING_ENABLED='true';process.env.KUBESIM_REQUIRE_PRACTICAL_PROOF='true';
+ check('mixed version stale proof denied, recovery preserves position and XP once, disabled server reports flags');
  // Small CI capacity probe, not production capacity. Same instance enforces existing 12/min IP gate.
  const perf=app(),start=performance.now(),rss0=process.memoryUsage().rss;
  const durations=await Promise.all(Array.from({length:10},async()=>{const at=performance.now();const r=await post(perf,b.cookie,'/me/kubesim/verify',challenge);assert.equal(r.status,200);return performance.now()-at}));

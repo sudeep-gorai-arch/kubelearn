@@ -89,7 +89,7 @@ jobs:
               tail -n 40 /tmp/kubesim65-web.log || true
             fi
             kill -- -"$api" -"$web" 2>/dev/null || true
-            rm -f /tmp/kubesim-phase64-token
+            rm -f /tmp/kubesim-phase64-token /tmp/kubesim-phase66-recovery-token
           }
           trap cleanup EXIT
           for i in $(seq 1 60); do
@@ -99,6 +99,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:4000/ready
           KUBESIM_AXE_SCRIPT=/tmp/kubelearn65-axe/node_modules/axe-core/axe.min.js node integration/kubesim/learning-browser-check.mjs chromium desktop postgres
+          node integration/kubesim/staging-recovery-browser.mjs
       - name: Verify browser writes in PostgreSQL
         run: npm exec -- tsx integration/kubesim/staging-browser-readback.ts
 
