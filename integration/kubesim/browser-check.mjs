@@ -7,5 +7,5 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-testid=result]')?.textContent?.startsWith('{'),{},{timeout:90000});
  const report=JSON.parse(await page.getByTestId('result').innerText());
  console.log('PHASE62_BROWSER '+JSON.stringify({engine,profile,workers,errors,...report}));
- if(!report.pass||report.checks.length!==8||workers<3||errors.length)throw Error('Browser gate failed');
+ if(!report.pass||report.checks.length!==9||workers<3||errors.length)throw Error('Browser gate failed');
 }finally{await context.close();await browser.close()}
