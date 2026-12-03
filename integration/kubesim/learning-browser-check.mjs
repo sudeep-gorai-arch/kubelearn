@@ -13,7 +13,7 @@ const scans=[];
 async function axeAudit(name){
  if(staging!=='postgres'||!process.env.KUBESIM_AXE_SCRIPT)return;
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:process.env.KUBESIM_AXE_SCRIPT});
- const results=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {passes:r.passes.length,incomplete:r.incomplete.length,violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}});
+ const results=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return {passes:r.passes.length,incomplete:r.incomplete.length,incompleteRules:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),violations:r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))}});
  const summary={name,...results};scans.push(summary);console.log('PHASE65_AXE '+JSON.stringify(summary));
 }
 const command=async(c)=>{const p=panel();await p.getByRole('textbox',{name:'Exercise kubectl command',exact:true}).fill(c);await p.getByRole('button',{name:'Run command',exact:true}).click()};
@@ -35,10 +35,10 @@ try{
   await output.focus();check('scrollable output accepts keyboard focus',await output.evaluate(e=>document.activeElement===e));
   await axeAudit('practical-ready-light');
   if(process.env.KUBESIM_AXE_SCRIPT){
-   await page.getByRole('button',{name:'Dark color theme',exact:true}).click();
+   await page.getByRole('banner').getByRole('button',{name:'Dark color theme',exact:true}).click();
    await page.waitForFunction(()=>document.documentElement.classList.contains('dark'));
    await axeAudit('practical-ready-dark');
-   await page.getByRole('button',{name:'Light color theme',exact:true}).click();
+   await page.getByRole('banner').getByRole('button',{name:'Light color theme',exact:true}).click();
    await page.waitForFunction(()=>!document.documentElement.classList.contains('dark'));
   }
  }
@@ -56,10 +56,10 @@ try{
  check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
  await axeAudit('challenge-verified-light');
  if(staging==='postgres'&&process.env.KUBESIM_AXE_SCRIPT){
-  await page.getByRole('button',{name:'Dark color theme',exact:true}).click();
+  await page.getByRole('banner').getByRole('button',{name:'Dark color theme',exact:true}).click();
   await page.waitForFunction(()=>document.documentElement.classList.contains('dark'));
   await axeAudit('challenge-verified-dark');
-  await page.getByRole('button',{name:'Light color theme',exact:true}).click();
+  await page.getByRole('banner').getByRole('button',{name:'Light color theme',exact:true}).click();
   await page.waitForFunction(()=>!document.documentElement.classList.contains('dark'));
  }
  const profileResult=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');const data=await profileResult.json();
