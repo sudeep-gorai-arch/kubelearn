@@ -1,0 +1,28 @@
+'use client';
+import {useState} from 'react';
+import {workerAdapter,createWorkerPort,type Port} from '../../../../../integration/kubesim/worker';
+import {nodeAdapter} from '../../../../../integration/kubesim/node';
+const manifest='apiVersion: v1\nkind: ConfigMap\nmetadata: {name: browser-check}\ndata: {message: literal}';
+export default function Page(){
+ const [result,setResult]=useState('idle');const [busy,setBusy]=useState(false);
+ async function run(){setBusy(true);setResult('running');const checks:string[]=[];const ports:Port[]=[];
+  let worker:Awaited<ReturnType<typeof workerAdapter>>|undefined,node:Awaited<ReturnType<typeof nodeAdapter>>|undefined,other:Awaited<ReturnType<typeof workerAdapter>>|undefined;
+  const check=(name:string,ok:boolean)=>{if(!ok)throw Error(name);checks.push(name)};
+  const equal=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+  try{
+   worker=await workerAdapter(()=>{const p=createWorkerPort();ports.push(p);return p},3000);node=await nodeAdapter();other=await workerAdapter();
+   const before=await worker.inspect();check('actual Worker fixture parity',equal(before,await node.inspect()));
+   const wp=await worker.preview('kubectl apply -f -',manifest);check('preview isolated',wp.ok&&equal(before,await worker.inspect()));
+   const w=await worker.execute('apply','kubectl apply -f -',manifest),n=await node.execute('apply','kubectl apply -f -',manifest);
+   check('command and state parity',w.ok&&equal(w,n));check('duplicate replay',equal(await worker.execute('apply','kubectl apply -f -',manifest),w));
+   check('separate Worker session',!(await other.inspect()).some(r=>r.name==='browser-check'));
+   const err=await worker.execute('unsupported','kubectl get pods | cat');check('native unsupported error',!err.ok&&err.results[0].unsupported===true);
+   await worker.execute('scale','kubectl scale deployment/web --replicas=3');await node.execute('scale','kubectl scale deployment/web --replicas=3');
+   check('explicit clock parity',equal(await worker.advanceTime(12000),await node.advanceTime(12000)));
+   ports[0].terminate();let failed=false;try{await worker.execute('lost','kubectl get pods')}catch{failed=true}
+   check('terminated Worker fails closed',failed);await worker.restart();check('explicit restart resets state',equal(before,await worker.inspect()));
+   setResult(JSON.stringify({pass:true,checks}));
+  }catch(e){setResult(JSON.stringify({pass:false,checks,error:String(e)}))}finally{await Promise.allSettled([worker?.dispose(),node?.dispose(),other?.dispose()]);setBusy(false)}
+ }
+ return <main><h1>Phase 6.2 CI-only worker fixture</h1><button type="button" disabled={busy} onClick={()=>void run()}>Run worker checks</button><pre data-testid="result">{result}</pre></main>
+}

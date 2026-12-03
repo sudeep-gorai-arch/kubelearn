@@ -7,7 +7,7 @@ export interface Provider {execute(command:string,id?:string,stdin?:string):Prom
 export type Factory=()=>Promise<Provider>;
 const size=(x:string)=>new TextEncoder().encode(x).length;
 const key=(r:Resource)=>r.kind+'/'+(r.metadata.namespace??'')+'/'+r.metadata.name;
-type View={key:string;uid?:string;kind:string;name:string;namespace:string;labels:Record<string,string>;spec:Record<string,unknown>;status?:string;owner?:string;node?:string;data?:unknown;ready?:boolean};
+export type View={capacity?:Record<string,unknown>;boundVolume?:string;endpoints?:unknown[];key:string;uid?:string;kind:string;name:string;namespace:string;labels:Record<string,string>;spec:Record<string,unknown>;status?:string;owner?:string;node?:string;data?:unknown;ready?:boolean};
 const obj=(x:unknown):Record<string,unknown>=>x&&typeof x==='object'&&!Array.isArray(x)?x as Record<string,unknown>:{};
 export function project(resources:Resource[]):View[]{
  const owners=new Map(resources.map(r=>[r.metadata.uid,key(r)]));
@@ -16,9 +16,23 @@ export function project(resources:Resource[]):View[]{
   const waits=(Array.isArray(s.containerStatuses)?s.containerStatuses:[]).map(x=>obj(obj(obj(x).state).waiting).reason).filter(x=>typeof x==='string');
   const ready=(Array.isArray(s.conditions)?s.conditions.map(obj):[]).find(c=>c.type==='Ready');
   const status=r.kind==='Node'?(ready?.status==='True'?'Ready':ready?.status==='False'?'NotReady':undefined):r.kind==='Pod'?(waits[0]??s.phase):s.phase;
-  return {key:key(r),uid:r.metadata.uid,kind:r.kind,name:r.metadata.name,namespace:r.metadata.namespace??'',labels:{...r.metadata.labels},spec,status:typeof status==='string'?status:undefined,owner:owner?owners.get(owner.uid):undefined,node:typeof spec.nodeName==='string'?spec.nodeName:undefined,data:structuredClone(r.data),ready:ready?ready.status==='True':undefined};
+  return {key:key(r),uid:r.metadata.uid,kind:r.kind,name:r.metadata.name,namespace:r.metadata.namespace??'',labels:{...r.metadata.labels},spec,status:typeof status==='string'?status:undefined,owner:owner?owners.get(owner.uid):undefined,node:typeof spec.nodeName==='string'?spec.nodeName:undefined,data:structuredClone(r.data),capacity:r.kind==='Node'?structuredClone(obj(s.capacity)):undefined,boundVolume:r.kind==='PersistentVolumeClaim'&&typeof spec.volumeName==='string'?spec.volumeName:undefined,endpoints:r.kind==='EndpointSlice'&&Array.isArray(r.endpoints)?structuredClone(r.endpoints):undefined,ready:ready?ready.status==='True':undefined};
  });
 }
+// Only the observed, ready Pod targets of the named Service's EndpointSlices.
+export function endpointPods(state:View[],service:View):View[]{
+ if(service.kind!=='Service')return [];
+ const targets=new Set<string>();
+ for(const slice of state){
+  if(slice.kind!=='EndpointSlice'||slice.namespace!==service.namespace||slice.labels['kubernetes.io/service-name']!==service.name)continue;
+  for(const raw of slice.endpoints??[]){const ep=obj(raw),ref=obj(ep.targetRef);
+   if(obj(ep.conditions).ready===true&&ref.kind==='Pod'&&ref.namespace===service.namespace&&typeof ref.uid==='string')targets.add(ref.uid);
+  }
+ }
+ return state.filter(p=>p.kind==='Pod'&&p.namespace===service.namespace&&p.uid!==undefined&&targets.has(p.uid)&&p.ready===true);
+}
+// The editor is not stdin for unrelated terminal commands. Explicit CLI stdin remains native.
+export const legacyEditorInput=(command:string,editor:string):string|undefined=>/^kubectl (apply|create|delete) -f -$/.test(command.trim())?editor:undefined;
 export function diff(before:View[],after:View[]){
  const identity=(r:View)=>r.uid??r.key;
  const a=new Map(before.map(r=>[identity(r),r])),b=new Map(after.map(r=>[identity(r),r]));
@@ -46,7 +60,7 @@ export function manifests(source:string):string[]{
 export type Result={results:CommandResult[];state:View[];diff:ReturnType<typeof diff>;ok:boolean;text:string;revision:string;virtualTime:number};
 const inputsFor=(command:string,stdin?:string)=>(stdin!==undefined&&/^kubectl (apply|create|delete) -f -$/.test(command)?manifests(stdin):[stdin]);
 export class Adapter {
- #busy=false;#poisoned=false;#disposed=false;#used=0;
+ #busy=false;#poisoned=false;#disposed=false;#used=0;#journalBytes=0;#lastId:string|undefined;
  #journal=new Map<string,{command:string;stdin?:string;result:Result}>();
  constructor(private provider:Provider,private factory:Factory){}
  async #exclusive<T>(fn:()=>Promise<T>):Promise<T>{
@@ -57,8 +71,9 @@ export class Adapter {
  async inspect(){return this.#exclusive(async()=>project(await this.provider.inspect()))}
  async #run(id:string,command:string,stdin?:string):Promise<Result>{
   if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!command.trim()||command.length>512||stdin!==undefined&&size(stdin)>16384)throw Error('Invalid operation');
-  const prior=this.#journal.get(id);if(prior){if(prior.command!==command||prior.stdin!==stdin)throw Error('Operation ID conflict');return structuredClone(prior.result)}
+  const prior=this.#journal.get(id);if(prior){if(prior.command!==command||prior.stdin!==stdin)throw Error('Operation ID conflict');if(this.#lastId!==id)throw Error('Stale operation replay; inspect current state');return structuredClone(prior.result)}
   if(this.#journal.size>=100)throw Error('Operation limit; restart explicitly');
+  if(this.#journalBytes>=8*1024*1024)throw Error('Adapter journal memory limit; restart explicitly');
   const inputs=inputsFor(command,stdin);
   if(this.#used+inputs.length>128)throw Error('Request journal limit; restart explicitly');
   const before=project(await this.provider.inspect()),results:CommandResult[]=[];
@@ -70,11 +85,11 @@ export class Adapter {
    }
    const state=project(await this.provider.inspect()),last=results.at(-1)!;
    const result:Result={results,state,diff:diff(before,state),ok:results.every(r=>r.exitCode===0),text:results.map(r=>[r.stdout,r.stderr].filter(Boolean).join('\n')).join('\n'),revision:last.revision,virtualTime:last.virtualTime};
-   this.#journal.set(id,{command,stdin,result:structuredClone(result)});return result;
+   this.#journal.set(id,{command,stdin,result:structuredClone(result)});this.#journalBytes+=size(JSON.stringify({command,stdin,result}));this.#lastId=id;return result;
   }catch(err){this.#poisoned=true;throw new Error('Uncertain operation outcome; restart explicitly',{cause:err})}
  }
  async execute(id:string,command:string,stdin?:string){return this.#exclusive(()=>this.#run(id,command,stdin))}
- async advanceTime(ms:number){return this.#exclusive(async()=>{if(!Number.isSafeInteger(ms)||ms<0||ms>12000)throw Error('Virtual time limit');try{await this.provider.advanceTime(ms);return project(await this.provider.inspect())}catch(e){this.#poisoned=true;throw e}})}
+ async advanceTime(ms:number){return this.#exclusive(async()=>{if(!Number.isSafeInteger(ms)||ms<0||ms>12000)throw Error('Virtual time limit');try{await this.provider.advanceTime(ms);this.#lastId=undefined;return project(await this.provider.inspect())}catch(e){this.#poisoned=true;throw e}})}
  async preview(command:string,stdin?:string){return this.#exclusive(async()=>{
   if(!command.trim()||command.length>512||stdin!==undefined&&size(stdin)>16384)throw Error('Invalid operation');
   const inputs=inputsFor(command,stdin),snapshot=await this.provider.snapshot(),clone=await this.factory();
@@ -85,5 +100,11 @@ export class Adapter {
    const state=project(await clone.inspect());return {results,state,diff:diff(before,state),ok:results.every(r=>r.exitCode===0)};
   }finally{await clone.dispose()}
  })}
+ // Explicit restart discards the old session, including uncertain commands. No automatic replay.
+ async restart(){
+  if(this.#disposed||this.#busy)throw Error('Session unavailable or busy');
+  this.#busy=true;this.#poisoned=true;
+  try{await this.provider.dispose();this.provider=await this.factory();this.#journal.clear();this.#used=0;this.#journalBytes=0;this.#lastId=undefined;const state=project(await this.provider.inspect());this.#poisoned=false;return state}finally{this.#busy=false}
+ }
  async dispose(){if(this.#busy)throw Error('Operation already in flight');if(this.#disposed)return;this.#disposed=true;await this.provider.dispose()}
 }
