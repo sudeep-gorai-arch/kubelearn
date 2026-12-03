@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 import {randomBytes} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import {lessons,labModels,labAnswer} from '@kube/shared';
@@ -84,6 +85,28 @@ try{
  const newCookie=(reset.headers['set-cookie'] as unknown as string[]).find(c=>c.startsWith('access='))!.split(';')[0];
  assert.equal((await post(lifecycle,newCookie,'/me/kubesim/verify',scale)).status,200);assert.equal(await proofCount(a.id),1);
  assert.equal((await post(lifecycle,newCookie,'/me/delete',{confirm:'DELETE'})).status,200);assert.equal(await proofCount(a.id),0);assert.equal(await db.user.count({where:{id:a.id}}),0);assert.equal(await db.user.count({where:{id:b.id}}),1);assert.equal((await request(lifecycle).get('/me').set('Cookie',newCookie)).status,401);check('reset delete proof cascade and old session revocation');
+ // Controlled race: hold the exact advisory lock in a separate transaction,
+ // queue reset/delete first and then a replay from the old session. Observe
+ // actual PostgreSQL lock waiters, not arbitrary sleeps or mock timing.
+ for(const action of ['reset','delete'] as const){
+  const identity=await createIdentity('race-'+action),race=app();
+  let unlock!:()=>void,locked!:()=>void;
+  const release=new Promise<void>(resolve=>{unlock=resolve}),acquired=new Promise<void>(resolve=>{locked=resolve});
+  const hold=db.$transaction(async tx=>{await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'kubelearn-account:'+identity.id},0))`;locked();await release},{timeout:12000});
+  await acquired;
+  const waiters=async(count:number)=>{for(let i=0;i<100;i++){const rows=await db.$queryRaw<{count:bigint}[]>`SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND NOT granted`;if(Number(rows[0].count)>=count)return;await delay(20)}throw Error('Expected PostgreSQL advisory lock waiters: '+count)};
+  let lifecycleRequest:Promise<request.Response>|undefined,gradeRequest:Promise<request.Response>|undefined;
+  try{
+   lifecycleRequest=post(race,identity.cookie,'/me/'+action,{confirm:action==='reset'?'RESET':'DELETE'}).then(r=>r);
+   await waiters(1);
+   gradeRequest=post(race,identity.cookie,'/me/kubesim/verify',scale).then(r=>r);
+   await waiters(2);
+  }finally{unlock();await hold}
+  const [mutation,grade]=await Promise.all([lifecycleRequest!,gradeRequest!]);
+  assert.equal(mutation.status,200);assert.equal(grade.status,401);assert.equal(await proofCount(identity.id),0);
+  assert.equal(await db.user.count({where:{id:identity.id}}),action==='reset'?1:0);
+  check('queued old-session grading rejected after '+action);
+ }
  // Small CI capacity probe, not production capacity. Same instance enforces existing 12/min IP gate.
  const perf=app(),start=performance.now(),rss0=process.memoryUsage().rss;
  const durations=await Promise.all(Array.from({length:10},async()=>{const at=performance.now();const r=await post(perf,b.cookie,'/me/kubesim/verify',challenge);assert.equal(r.status,200);return performance.now()-at}));

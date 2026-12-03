@@ -26,6 +26,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kubelearn_test?schema=kubelearn
       KUBESIM_STAGING_CI: 'true'
+      KUBESIM_ACCOUNT_WRITE_GUARD: 'true'
       NODE_ENV: test
       KUBESIM_LEARNING_ENABLED: 'true'
       KUBESIM_REQUIRE_PRACTICAL_PROOF: 'true'
