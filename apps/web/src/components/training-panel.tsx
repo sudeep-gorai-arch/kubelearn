@@ -5,10 +5,11 @@ import type {Adapter,View} from '../../../../integration/kubesim/adapter';
 import type {ExerciseKind,Operation} from '../../../../integration/kubesim/training';
 type Engine=typeof import('../../../../integration/kubesim/training');
 export const learningAvailable=process.env.NEXT_PUBLIC_KUBESIM_LEARNING==='true';
+export const practicalRequired=process.env.NEXT_PUBLIC_KUBESIM_REQUIRE_PRACTICAL_PROOF==='true';
 export function TrainingPanel({kind,id,onPass,practiceOnly=false}:{kind:ExerciseKind;id:string;onPass?:()=>void;practiceOnly?:boolean}){
  const session=useSession();
  const [generation,setGeneration]=useState(0);
- return <section className="lab-panel" aria-label="KubeSim exercise"><div className="lab-panel-head"><div><h3>Experimental KubeSim exercise</h3><p>Isolated Worker · 12 seconds of virtual reconciliation per command · no hints in this attempt.</p></div><button type="button" onClick={()=>setGeneration(n=>n+1)}>Restart exercise</button></div><Attempt key={id+':'+generation} kind={kind} id={id} onPass={onPass} practiceOnly={practiceOnly} signedIn={session.status==='signed-in'} accountReady={session.status==='guest'||session.status==='signed-in'&&!session.partial}/></section>
+ return <section className="lab-panel" aria-label="KubeSim exercise"><div className="lab-panel-head"><div><h3>Experimental KubeSim exercise</h3><p>Isolated Worker · 12 seconds of virtual reconciliation per command · no hints in this attempt.</p></div><button type="button" onClick={()=>setGeneration(n=>n+1)}>Restart exercise</button></div><Attempt key={id+':'+generation} kind={kind} id={id} onPass={onPass} practiceOnly={practiceOnly} signedIn={session.status==='signed-in'} accountReady={session.status==='guest'||session.status==='signed-in'}/></section>
 }
 function Attempt({kind,id,onPass,practiceOnly,signedIn,accountReady}:{kind:ExerciseKind;id:string;onPass?:()=>void;practiceOnly:boolean;signedIn:boolean;accountReady:boolean}){
  const [command,setCommand]=useState(''),[yaml,setYaml]=useState(''),[title,setTitle]=useState(''),[objectiveText,setObjectiveText]=useState(''),[state,setState]=useState<View[]>([]),[logs,setLogs]=useState<string[]>([]),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[solved,setSolved]=useState(false),[confirmed,setConfirmed]=useState(false),[error,setError]=useState(''),[fatal,setFatal]=useState(false);
@@ -36,7 +37,7 @@ function Attempt({kind,id,onPass,practiceOnly,signedIn,accountReady}:{kind:Exerc
   const op:Operation={command:c,...(/^kubectl (apply|create|delete) -f -$/.test(c)?{yaml}:{})};
   if(new TextEncoder().encode(JSON.stringify([...ops.current,op])).length>30000){setError('Attempt size limit reached; restart.');return}
   pending.current=true;setBusy(true);setError('');
-  try{const result=await m.trainingStep(a,op,ops.current.length);if(signal.aborted)return;ops.current.push(op);setState(result.state);setLogs(old=>[...old.slice(-79),'$ '+c+'\n'+result.text]);setCommand('');if(result.ok&&m.objective(kind,id,result.state,initial.current))setSolved(true)}
+  try{const result=await m.trainingStep(a,op,ops.current.length);if(signal.aborted)return;ops.current.push(op);setState(result.state);setLogs(old=>[...old.slice(-79),'$ '+c+'\n'+result.text]);setCommand('');if(result.ok&&await m.verifiedObjective(a,kind,id,result.state,initial.current)&&!signal.aborted)setSolved(true)}
   catch(e){if(!signal.aborted){setError('Attempt stopped; restart to recover. '+String(e));setFatal(true)}}finally{pending.current=false;if(!signal.aborted)setBusy(false)}
  }
  return <div><h4>{title||'Preparing exercise…'}</h4><p>{objectiveText}</p><p role="status">{confirmed?'Exercise verified':solved?'Objective observed; verify to complete':ready?'Engine ready':'Starting Worker…'}</p>
@@ -48,6 +49,6 @@ function Attempt({kind,id,onPass,practiceOnly,signedIn,accountReady}:{kind:Exerc
  </div>
 }
 export function ExerciseToggle({kind,id,onPass,children,practiceOnly=false}:{kind:ExerciseKind;id:string;onPass?:()=>void;children?:React.ReactNode;practiceOnly?:boolean}){
- const [active,setActive]=useState(false);if(!learningAvailable)return <>{children}</>;
+ const [active,setActive]=useState(false);if(kind==='lesson'&&!practiceOnly&&practicalRequired){return learningAvailable?<TrainingPanel kind={kind} id={id} onPass={onPass}/>:<p role="alert">Verified practical exercises are unavailable. Contact support.</p>}if(!learningAvailable)return <>{children}</>;
  return <><button type="button" aria-expanded={active} onClick={()=>setActive(v=>!v)}>{active?'Return to existing exercise (reset)':'Try experimental KubeSim exercise'}</button>{active?<TrainingPanel kind={kind} id={id} onPass={onPass} practiceOnly={practiceOnly}/>:children}</>
 }

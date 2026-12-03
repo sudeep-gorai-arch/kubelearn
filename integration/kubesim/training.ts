@@ -3,9 +3,9 @@ import {Adapter,engineCommit,endpointPods,legacyEditorInput,manifests,type View}
 import {fixture} from './node.js';
 import {Session} from './vendor/packages/sdk/index.js';
 import type {Snapshot} from './vendor/packages/core/index.js';
-export const trainingVersion='phase64-v1';
+export const trainingVersion='phase64-v2';
 export const lessonIds=['pods:6','pods:7','replicasets:6','deployments:6','services:6','config:6','volumes:6','namespaces:6','ingress:6'] as const;
-export const challengeIds=['image','selector','port','replicas','namespace','rollout','compound-web'] as const;
+export const challengeIds=['image','selector','port','replicas','namespace','rollout','compound-web','crash'] as const;
 export const companionIds:Record<string,string>={pods:'pods:6',replicasets:'replicasets:6',deployments:'deployments:6',services:'services:6',volumes:'volumes:6',namespaces:'namespaces:6',ingress:'ingress:6',config:'config:6'};
 export const learningFlag=(value:unknown)=>value==='true';
 export type ExerciseKind='lesson'|'challenge';
@@ -13,6 +13,8 @@ export type Operation={command:string;yaml?:string};
 export const scope=(kind:ExerciseKind,id:string)=>kind==='lesson'?lessonIds.some(x=>x===id):challengeIds.some(x=>x===id);
 const service=(selector='web',port=80,name='web')=>'apiVersion: v1\nkind: Service\nmetadata: {name: '+name+'}\nspec: {selector: {app: '+selector+'}, ports: [{port: '+port+', targetPort: '+port+'}]}';
 const bad=demoManifest.replace('nginx:1.27','nginx:kubesim-missing');
+// Actual supported failing container, not the legacy invented image alias.
+const crash=demoManifest.replace('image: nginx:1.27','image: busybox:1.36\n          command: ["false"]');
 const ns='apiVersion: v1\nkind: Namespace\nmetadata: {name: staging}';
 const pv='apiVersion: v1\nkind: PersistentVolume\nmetadata: {name: training-pv}\nspec: {capacity: {storage: 2Gi}, accessModes: [ReadWriteOnce], storageClassName: "", hostPath: {path: /simulation/training}}';
 export function exercise(kind:ExerciseKind,id:string){
@@ -23,8 +25,8 @@ export function exercise(kind:ExerciseKind,id:string){
   return {title:s.title,manifest:(s.manifest??demoManifest).replace('kind: Ingress\nmetadata:\n  name: training\nspec:\n','kind: Ingress\nmetadata:\n  name: training\nspec:\n  ingressClassName: kubesim\n'),objective:s.goal==='heal'?'Delete the initial managed Pod and observe a new ready UID.':s.goal==='scale'?'Reconcile three ready owned Pods.':s.goal==='volume'?'Create the training PVC and bind it to the supplied PV.':s.goal==='ingress'?'Create the training Ingress using the kubesim class and existing web Service.':s.goal==='service'?'Create training Service with a ready web endpoint.':s.goal==='config'?'Create training ConfigMap with mode production.':'Create training Namespace.'};
  }
  const c=challenges.find(x=>x.id===id)!;
- const manifest=id==='image'||id==='rollout'?bad:id==='compound-web'?bad+'\n---\n'+service('wrong',81):id==='selector'?service('wrong'):id==='port'?service('web',81):id==='replicas'?demoManifest.replace('replicas: 1','replicas: 0'):demoManifest.replace('  name: web','  name: web\n  namespace: staging');
- return {title:c.title,manifest,objective:id==='compound-web'||id==='port'?'Restore healthy web workload and Service port/targetPort 80.':id==='selector'?'Restore ready web endpoints.':id==='namespace'?'Restore web Deployment in default namespace.':'Restore a ready web Deployment using nginx:1.27.'};
+ const manifest=id==='crash'?crash:id==='image'||id==='rollout'?bad:id==='compound-web'?bad+'\n---\n'+service('wrong',81):id==='selector'?service('wrong'):id==='port'?service('web',81):id==='replicas'?demoManifest.replace('replicas: 1','replicas: 0'):demoManifest.replace('  name: web','  name: web\n  namespace: staging');
+ return {title:c.title,manifest,objective:id==='crash'?'Repair the repeatedly failing BusyBox container: restore nginx:1.27 and remove the failing command.':id==='compound-web'||id==='port'?'Restore healthy web workload and Service port/targetPort 80.':id==='selector'?'Restore ready web endpoints.':id==='namespace'?'Restore web Deployment in default namespace.':'Restore a ready web Deployment using nginx:1.27.'};
 }
 export async function trainingFixture(kind:ExerciseKind,id:string):Promise<Snapshot>{
  const ex=exercise(kind,id),p=new Session(555,{},undefined,fixture());
@@ -65,6 +67,11 @@ export function objective(kind:ExerciseKind,id:string,s:View[],initial:View[]){
  }
  return true
 }
+export async function verifiedObjective(a:Adapter,kind:ExerciseKind,id:string,state:View[],initial:View[]){
+ if(!objective(kind,id,state,initial))return false;
+ if(kind==='lesson'&&id==='ingress:6')return (await a.requestIngress({host:'training.example',path:'/'})).ok;
+ return true
+}
 export async function trainingStep(a:Adapter,op:Operation,index:number){
  const r=await a.execute('training'+index,op.command,legacyEditorInput(op.command,op.yaml??''));
  const state=await a.advanceTime(12000);return {...r,state};
@@ -77,7 +84,7 @@ export async function replay(kind:ExerciseKind,id:string,operations:Operation[])
   for(const [i,op] of operations.entries()){
    if(!op.command.trim()||op.command.length>512||op.yaml!==undefined&&new TextEncoder().encode(op.yaml).length>16384)return null;
    const r=await trainingStep(a,op,i);
-   if(r.ok&&objective(kind,id,r.state,initial)){
+   if(r.ok&&await verifiedObjective(a,kind,id,r.state,initial)){
     if(i!==operations.length-1)return null;
     return {correct:true as const,commands:operations.length,...(kind==='challenge'?{score:{challengeId:id,commands:operations.length,hints:0,stars:stars(operations.length,0)}}:{})}
    }

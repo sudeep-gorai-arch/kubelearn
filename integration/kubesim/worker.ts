@@ -17,6 +17,7 @@ export class WorkerProvider {
  async init(initialCluster:Snapshot){await this.#call('init',[],{seed:555,initialCluster})}
  execute(command:string,id?:string,stdin?:string){return this.#call<CommandResult>('execute',[command,id,stdin])}
  inspect(){return this.#call<Resource[]>('inspect')}
+ requestIngress(request:import('./vendor/packages/contracts/index.js').IngressRequest){return this.#call<import('./vendor/packages/contracts/index.js').IngressResult>('requestIngress',[request])}
  advanceTime(ms:number){return this.#call<void>('advanceTime',[ms])}
  snapshot(){return this.#call<unknown>('snapshot')}
  restore(s:unknown){return this.#call<void>('restore',[s])}

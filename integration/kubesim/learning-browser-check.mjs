@@ -1,0 +1,36 @@
+import {chromium,firefox,webkit} from './browser-tools/node_modules/playwright/index.mjs';
+import {readFileSync} from 'node:fs';
+const [engine,profile]=process.argv.slice(2),browser=await ({chromium,firefox,webkit}[engine]).launch({headless:true});
+const ctx=await browser.newContext(profile==='mobile'?{viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true}:{viewport:{width:1280,height:800}});
+await ctx.addCookies([{name:'access',value:readFileSync('/tmp/kubesim-phase64-token','utf8'),url:'http://127.0.0.1:3000',httpOnly:true}]);
+await ctx.addInitScript(()=>{localStorage.setItem('kubelearn.challenges.tour.v1','seen');localStorage.setItem('kubelearn.playground.tour.v1','seen');sessionStorage.setItem('kubelearn.guest.warning.v1','seen')});
+const page=await ctx.newPage(),checks=[],errors=[];let workers=0;
+page.on('worker',()=>workers++);page.on('pageerror',e=>errors.push(String(e)));
+const check=(name,ok)=>{if(!ok)throw Error(name);checks.push(name);console.log('PHASE64_ASSERT '+JSON.stringify({engine,profile,name,pass:true}))};
+const see=async l=>{await l.waitFor({state:'visible',timeout:30000});return true};
+const panel=()=>page.getByRole('region',{name:'KubeSim exercise',exact:true});
+const command=async(c)=>{const p=panel();await p.getByRole('textbox',{name:'Exercise kubectl command',exact:true}).fill(c);await p.getByRole('button',{name:'Run command',exact:true}).click()};
+const verify=async()=>{const response=page.waitForResponse(r=>r.url().endsWith('/api/kubelearn/me/kubesim/verify')&&r.request().method()==='POST');await panel().getByRole('button',{name:'Verify exercise',exact:true}).click();const r=await response;const body=await r.json();if(r.status()!==200||!body.correct)throw Error('Server rejected '+r.status());await see(panel().getByText('Exercise verified',{exact:true}));return body};
+try{
+ await page.goto('http://127.0.0.1:3000/learn/pods?mode=guided',{waitUntil:'networkidle'});
+ check('actual lesson resumes practical step',await see(panel().getByText('Engine ready',{exact:true})));
+ const next=page.getByRole('button',{name:'Continue →',exact:true});
+ check('continue locked before proof',await next.isDisabled());
+ await command('kubectl scale deployment/web --replicas=3');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));
+ check('local objective cannot unlock continue',await next.isDisabled());
+ await verify();check('authenticated server proof unlocks lesson',await next.isEnabled());
+ await next.click();await see(panel().getByText('Engine ready',{exact:true}));
+ const row=panel().getByRole('row').filter({hasText:/Pod \/ web-/}).first();const old=(await row.getByRole('cell').first().innerText()).replace('Pod / ','');
+ await command('kubectl delete pod '+old);await see(panel().getByText('Objective observed; verify to complete',{exact:true}));await verify();check('second practical self-healing verified',await next.isEnabled());
+ await next.click();await see(page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}));check('existing concept demo retained',true);
+ await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));check('optional demo Worker companion',true);
+ await page.goto('http://127.0.0.1:3000/challenges',{waitUntil:'networkidle'});
+ await page.getByRole('button',{name:/No replicas/}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
+ await command('kubectl scale deployment/web --replicas=1');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));const score=await verify();
+ check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
+ const profileResult=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');const data=await profileResult.json();
+ check('score readback from local authenticated API',profileResult.ok()&&data.challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));
+ await page.getByRole('button',{name:'Return to existing exercise (reset)',exact:true}).click();check('legacy challenge retained',await see(page.getByRole('heading',{name:'kubectl console',exact:true})));
+ check('actual Worker sessions',workers>=4);check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));check('no page errors',errors.length===0);
+ console.log('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,pass:true}));
+}catch(e){console.error('PHASE64_BROWSER '+JSON.stringify({engine,profile,checks,workers,errors,pass:false,failure:String(e)}));throw e}finally{await ctx.close();await browser.close()}

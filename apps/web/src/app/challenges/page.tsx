@@ -8,7 +8,7 @@ import {useDarkTheme} from '../../components/ui';
 import {motion,useReducedMotion} from 'framer-motion';
 import {accountWrite,refreshSession,useSession} from '../../components/session';
 import {ExerciseToggle,learningAvailable} from '../../components/training-panel';
-const engineChallengeIds=new Set(['image','selector','port','replicas','namespace','rollout','compound-web']);
+const engineChallengeIds=new Set(['image','selector','port','replicas','namespace','rollout','compound-web','crash']);
 import {autocomplete,challenges,challengeState,execute,endpoints,stars,type Resource} from '@kube/shared';
 
 type ScenarioInfo={category:string;difficulty:'Beginner'|'Intermediate'|'Advanced';incident:string;objective:string;skills:string;commands:{label:string;value:string}[]};

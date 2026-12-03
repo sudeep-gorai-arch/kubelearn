@@ -107,3 +107,51 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3000/playground >/dev/null
           node integration/kubesim/playground-check.mjs chromium desktop disabled
+
+  learning-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            profile: desktop
+          - engine: firefox
+            profile: desktop
+          - engine: webkit
+            profile: desktop
+          - engine: chromium
+            profile: mobile
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4000'
+      NEXT_PUBLIC_KUBESIM_LEARNING: 'true'
+      NEXT_PUBLIC_KUBESIM_REQUIRE_PRACTICAL_PROOF: 'true'
+      KUBESIM_LEARNING_ENABLED: 'true'
+      KUBESIM_REQUIRE_PRACTICAL_PROOF: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --ignore-scripts --prefix integration/kubesim/browser-tools
+      - run: npm run build
+      - run: integration/kubesim/browser-tools/node_modules/.bin/playwright install --with-deps "${{ matrix.engine }}"
+      - name: Verify actual learning and challenge routes with local authenticated API
+        run: |
+          npm exec -- tsx integration/kubesim/learning-ci-api.ts >/tmp/kubelearn-phase64-api.log 2>&1 &
+          api=$!
+          npm run start -w @kube/web -- --hostname 127.0.0.1 >/tmp/kubelearn-phase64-web.log 2>&1 &
+          server=$!
+          trap 'kill "$api" "$server" 2>/dev/null || true; rm -f /tmp/kubesim-phase64-token' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4000/health >/dev/null && curl -fsS http://127.0.0.1:3000/learn/pods >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4000/health >/dev/null
+          curl -fsS http://127.0.0.1:3000/learn/pods >/dev/null
+          node integration/kubesim/learning-browser-check.mjs "${{ matrix.engine }}" "${{ matrix.profile }}"

@@ -3,7 +3,7 @@ import type {CommandResult,Resource} from './vendor/packages/contracts/index.js'
 export const engineCommit='03a71ec4b8c8a41b751639250831342a18f90c6d';
 export const fixtureVersion='kubelearn-demo-v1';
 export const enabled=(flag:unknown)=>flag==='true';
-export interface Provider {execute(command:string,id?:string,stdin?:string):Promise<CommandResult>;inspect():Promise<Resource[]>;advanceTime(ms:number):Promise<void>;snapshot():Promise<unknown>;restore(s:unknown):Promise<void>;dispose():Promise<void>}
+export interface Provider {requestIngress?(request:import('./vendor/packages/contracts/index.js').IngressRequest):Promise<import('./vendor/packages/contracts/index.js').IngressResult>;execute(command:string,id?:string,stdin?:string):Promise<CommandResult>;inspect():Promise<Resource[]>;advanceTime(ms:number):Promise<void>;snapshot():Promise<unknown>;restore(s:unknown):Promise<void>;dispose():Promise<void>}
 export type Factory=()=>Promise<Provider>;
 const size=(x:string)=>new TextEncoder().encode(x).length;
 const key=(r:Resource)=>r.kind+'/'+(r.metadata.namespace??'')+'/'+r.metadata.name;
@@ -68,6 +68,7 @@ export class Adapter {
   if(this.#busy)throw Error('Operation already in flight');
   this.#busy=true;try{return await fn()}finally{this.#busy=false}
  }
+ async requestIngress(request:import('./vendor/packages/contracts/index.js').IngressRequest){return this.#exclusive(async()=>{if(!this.provider.requestIngress)throw Error('Ingress probe unavailable');return this.provider.requestIngress(request)})}
  async inspect(){return this.#exclusive(async()=>project(await this.provider.inspect()))}
  async #run(id:string,command:string,stdin?:string):Promise<Result>{
   if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!command.trim()||command.length>512||stdin!==undefined&&size(stdin)>16384)throw Error('Invalid operation');
