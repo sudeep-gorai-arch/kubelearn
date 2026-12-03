@@ -1,6 +1,8 @@
 import type {Resource} from '@kube/shared';
 import type {View} from '../../../../integration/kubesim/adapter';
 export type DisplayResource=Omit<Resource,'kind'>&{kind:string;uid?:string;ready?:boolean;capacity?:Record<string,unknown>;data?:unknown;endpoints?:unknown[];boundVolume?:string};
+// Canonical UID distinguishes different lifetimes of the same Kubernetes name.
+export const resourceIdentity=(r:{kind:string;namespace:string;name:string;uid?:string})=>r.uid?'uid:'+r.uid:r.kind+'/'+r.namespace+'/'+r.name;
 export const slotCapacity=(r:DisplayResource)=>Number(r.capacity?.pods??r.spec.capacity)||0;
 export const displayResources=(v:View[]):DisplayResource[]=>v.map(r=>({...r,spec:{...r.spec}}));
 export const workerFlag=(standalone:boolean,flag:unknown)=>standalone&&flag==='true';
