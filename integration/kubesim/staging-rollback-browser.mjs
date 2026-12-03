@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {chromium} from './browser-tools/node_modules/playwright/index.mjs';
+import {readFileSync} from 'node:fs';
+const base='http://127.0.0.1:3001',token=readFileSync('/tmp/kubesim-phase65-rollback-token','utf8');
+const browser=await chromium.launch({headless:true}),ctx=await browser.newContext({viewport:{width:1280,height:800}});
+const checks=[],errors=[];let workers=0;
+const check=(name,pass)=>{assert(pass,name);checks.push(name);console.log('PHASE65_ROLLBACK_ASSERT '+JSON.stringify({name,pass:true}))};
+const profile=async()=>{const response=await ctx.request.get(base+'/api/kubelearn/me');assert.equal(response.status(),200);return response.json()};
+const originalScore=p=>p.challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3&&s.commands===1&&s.hints===0);
+const page=await ctx.newPage();page.on('worker',()=>workers++);page.on('pageerror',e=>errors.push(String(e)));
+try{
+ await ctx.addCookies([{name:'access',value:token,url:base,httpOnly:true}]);
+ await ctx.addInitScript(()=>{localStorage.setItem('theme','light');localStorage.setItem('kubelearn.challenges.tour.v1','seen');localStorage.setItem('kubelearn.playground.tour.v1','seen');sessionStorage.setItem('kubelearn.guest.warning.v1','seen')});
+ const before=await profile(),position=before.progress.find(p=>p.lessonId==='pods')?.position;
+ check('existing account and verified score survive API restart',originalScore(before)&&position===8);
+ const disabled=await ctx.request.post(base+'/api/kubelearn/me/kubesim/verify',{data:{}});
+ check('new grading endpoint disabled',disabled.status()===404);
+ await page.goto(base+'/learn/pods?mode=guided',{waitUntil:'networkidle'});
+ await page.getByText('Step 9 of',{exact:false}).waitFor({timeout:30000});
+ check('saved lesson resumes after flag-off rebuild',await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).count()===0);
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('[data-engine=legacy]').waitFor({timeout:30000});
+ check('legacy practical available instead of strict engine',await page.getByRole('region',{name:'KubeSim exercise',exact:true}).count()===0);
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.locator('[data-engine=legacy]').waitFor({timeout:30000});
+ await page.getByRole('textbox',{name:'kubectl command',exact:true}).fill('kubectl scale deployment/web --replicas=3');
+ await page.getByRole('button',{name:'Run ↵',exact:true}).click();
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Continue →'&&!b.disabled));
+ check('legacy practical can unlock Continue',true);
+ // Exercise navigation only; no account reset or proof/score deletion.
+ await page.getByRole('button',{name:'Continue →',exact:true}).click();
+ await page.waitForFunction(()=>!document.querySelector('.position-sync'));
+ await page.goto(base+'/challenges',{waitUntil:'networkidle'});
+ await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();
+ check('legacy challenge visible with experimental controls absent',await page.getByRole('heading',{name:'kubectl console',exact:true}).isVisible()&&await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).count()===0);
+ await page.goto(base+'/playground',{waitUntil:'networkidle'});await page.locator('[data-engine=legacy]').waitFor({timeout:30000});
+ check('standalone legacy playground available',await page.getByRole('button',{name:'Start KubeSim session (reset)',exact:true}).count()===0);
+ const after=await profile();check('score and XP unchanged',originalScore(after)&&after.xp===before.xp&&after.correctAttempts===before.correctAttempts);
+ check('no experimental Worker or page errors',workers===0&&errors.length===0);
+ console.log('PHASE65_ROLLBACK '+JSON.stringify({pass:true,checks,workers,errors,storage:'postgres',scope:'same-commit flag-off rebuild'}));
+}catch(e){console.error('PHASE65_ROLLBACK '+JSON.stringify({pass:false,checks,workers,errors,failure:String(e)}));throw e}finally{await ctx.close();await browser.close()}

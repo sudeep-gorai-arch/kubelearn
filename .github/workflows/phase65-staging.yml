@@ -78,9 +78,9 @@ jobs:
           integration/kubesim/browser-tools/node_modules/.bin/playwright install --with-deps chromium
       - name: Real learning browser against real PostgreSQL
         run: |
-          npm exec -- tsx integration/kubesim/staging-browser-api.ts >/tmp/kubesim65-api.log 2>&1 &
+          setsid npm exec -- tsx integration/kubesim/staging-browser-api.ts >/tmp/kubesim65-api.log 2>&1 &
           api=$!
-          NODE_ENV=production npm run start -w @kube/web -- --hostname 127.0.0.1 >/tmp/kubesim65-web.log 2>&1 &
+          setsid env NODE_ENV=production npm run start -w @kube/web -- --hostname 127.0.0.1 >/tmp/kubesim65-web.log 2>&1 &
           web=$!
           cleanup() {
             code=$?
@@ -88,7 +88,7 @@ jobs:
               tail -n 40 /tmp/kubesim65-api.log || true
               tail -n 40 /tmp/kubesim65-web.log || true
             fi
-            kill "$api" "$web" 2>/dev/null || true
+            kill -- -"$api" -"$web" 2>/dev/null || true
             rm -f /tmp/kubesim-phase64-token
           }
           trap cleanup EXIT
@@ -101,3 +101,45 @@ jobs:
           KUBESIM_AXE_SCRIPT=/tmp/kubelearn65-axe/node_modules/axe-core/axe.min.js node integration/kubesim/learning-browser-check.mjs chromium desktop postgres
       - name: Verify browser writes in PostgreSQL
         run: npm exec -- tsx integration/kubesim/staging-browser-readback.ts
+
+      - name: Rebuild with all experimental learning flags off
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4001'
+          NEXT_PUBLIC_KUBESIM_LEARNING: 'false'
+          NEXT_PUBLIC_KUBESIM_REQUIRE_PRACTICAL_PROOF: 'false'
+          NEXT_PUBLIC_KUBESIM_PLAYGROUND: 'false'
+        run: npm run build -w @kube/web
+      - name: Rehearse flag rollback with existing real PostgreSQL records
+        env:
+          KUBESIM_STAGING_ROLLBACK: 'true'
+          KUBESIM_LEARNING_ENABLED: 'false'
+          KUBESIM_REQUIRE_PRACTICAL_PROOF: 'false'
+          NEXT_PUBLIC_KUBESIM_LEARNING: 'false'
+          NEXT_PUBLIC_KUBESIM_REQUIRE_PRACTICAL_PROOF: 'false'
+          NEXT_PUBLIC_KUBESIM_PLAYGROUND: 'false'
+          NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4001'
+          CORS_ORIGINS: 'http://127.0.0.1:3001'
+        run: |
+          setsid npm exec -- tsx integration/kubesim/staging-browser-api.ts >/tmp/kubesim65-rollback-api.log 2>&1 &
+          api=$!
+          setsid env NODE_ENV=production npm run start -w @kube/web -- --hostname 127.0.0.1 --port 3001 >/tmp/kubesim65-rollback-web.log 2>&1 &
+          web=$!
+          cleanup() {
+            code=$?
+            if [ "$code" -ne 0 ]; then
+              tail -n 40 /tmp/kubesim65-rollback-api.log || true
+              tail -n 40 /tmp/kubesim65-rollback-web.log || true
+            fi
+            kill -- -"$api" -"$web" 2>/dev/null || true
+            rm -f /tmp/kubesim-phase65-rollback-token
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 60); do
+            if ! kill -0 "$api" 2>/dev/null || ! kill -0 "$web" 2>/dev/null; then exit 1; fi
+            if curl -fsS http://127.0.0.1:4001/ready >/dev/null && curl -fsS http://127.0.0.1:3001/learn/pods >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4001/ready
+          node integration/kubesim/staging-rollback-browser.mjs
+          npm exec -- tsx integration/kubesim/staging-browser-readback.ts

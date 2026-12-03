@@ -59,6 +59,7 @@ try{
  await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
  await command('kubectl scale deployment/web --replicas=1');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));const score=await verify();
  check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
+ if(staging==='postgres'){const editor=page.getByRole('textbox',{name:'manifest.yaml',exact:true});check('legacy YAML editor has accessible visible label',await editor.count()===1&&await editor.isVisible());}
  await axeAudit('challenge-verified-light');
  if(staging==='postgres'&&process.env.KUBESIM_AXE_SCRIPT){
   await page.getByRole('banner').getByRole('button',{name:'Dark color theme',exact:true}).click();
