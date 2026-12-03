@@ -19,7 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: node integration/kubesim/verify-vendor.mjs
       - run: npm exec -- tsc --project integration/kubesim/tsconfig.json
-      - run: npm exec -- vitest run integration/kubesim/adapter.test.ts integration/kubesim/compatibility.test.ts
+      - run: npm exec -- vitest run integration/kubesim/adapter.test.ts integration/kubesim/compatibility.test.ts integration/kubesim/playground-provider.test.ts
   live-baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -51,6 +51,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       NEXT_PUBLIC_API_URL: ''
+      NEXT_PUBLIC_KUBESIM_PLAYGROUND: 'true'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -75,3 +76,34 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3000/phase62-worker >/dev/null
           node integration/kubesim/browser-check.mjs "${{ matrix.engine }}" "${{ matrix.profile }}"
+          node integration/kubesim/playground-check.mjs "${{ matrix.engine }}" "${{ matrix.profile }}" enabled
+
+  playground-default-off:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_API_URL: ''
+      NEXT_PUBLIC_KUBESIM_PLAYGROUND: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm ci --ignore-scripts --prefix integration/kubesim/browser-tools
+      - run: npm run build
+      - run: integration/kubesim/browser-tools/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify default-off actual route
+        run: |
+          npm run start -w @kube/web -- --hostname 127.0.0.1 > /tmp/kubelearn-phase63-off.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/playground >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/playground >/dev/null
+          node integration/kubesim/playground-check.mjs chromium desktop disabled

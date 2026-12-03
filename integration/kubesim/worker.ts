@@ -7,8 +7,9 @@ export class WorkerProvider {
  #id=0;#closed=false;#pending?:{id:number;resolve:(v:unknown)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>};
  #message:EventListener=(event)=>{const m=(event as MessageEvent).data,p=this.#pending;if(!p||!m||m.id!==p.id)return;this.#pending=undefined;clearTimeout(p.timer);if(typeof m.error==='string')p.reject(Error(m.error));else if(Object.hasOwn(m,'result'))p.resolve(m.result);else p.reject(Error('Malformed Worker response'))};
  #error:EventListener=()=>this.#stop('Worker transport failed');
- constructor(private port:Port,private timeout=30000){for(const type of ['message','error','messageerror'] as const)port.addEventListener(type,type==='message'?this.#message:this.#error)}
- #stop(reason:string){if(this.#closed)return;this.#closed=true;const p=this.#pending;this.#pending=undefined;if(p){clearTimeout(p.timer);p.reject(Error(reason))}for(const type of ['message','error','messageerror'] as const)this.port.removeEventListener(type,type==='message'?this.#message:this.#error);this.port.terminate()}
+  #abort=()=>this.#stop('Worker session ended');
+ constructor(private port:Port,private timeout=30000,private signal?:AbortSignal){if(signal?.aborted){port.terminate();throw Error('Worker session ended')}signal?.addEventListener('abort',this.#abort,{once:true});for(const type of ['message','error','messageerror'] as const)port.addEventListener(type,type==='message'?this.#message:this.#error)}
+ #stop(reason:string){if(this.#closed)return;this.#closed=true;this.signal?.removeEventListener('abort',this.#abort);const p=this.#pending;this.#pending=undefined;if(p){clearTimeout(p.timer);p.reject(Error(reason))}for(const type of ['message','error','messageerror'] as const)this.port.removeEventListener(type,type==='message'?this.#message:this.#error);this.port.terminate()}
  #call<T>(method:string,args:unknown[]=[],extra:Record<string,unknown>={}):Promise<T>{
   if(this.#closed||this.#pending)return Promise.reject(Error('Worker unavailable or busy'));
   return new Promise<T>((resolve,reject)=>{const id=++this.#id;const timer=setTimeout(()=>this.#stop('Worker timeout; outcome unknown'),this.timeout);this.#pending={id,resolve:v=>resolve(v as T),reject,timer};try{this.port.postMessage({id,method,args,...extra})}catch{this.#stop('Worker send failed')}})
@@ -22,7 +23,7 @@ export class WorkerProvider {
  async dispose(){this.#stop('Worker disposed')}
 }
 export const createWorkerPort=():Port=>new Worker(new URL('./vendor/packages/worker/index.ts',import.meta.url),{type:'module'});
-export async function workerAdapter(makePort:()=>Port=createWorkerPort,timeout=30000){
- const factory=async()=>{const p=new WorkerProvider(makePort(),timeout);try{await p.init(fixture());return p}catch(e){await p.dispose();throw e}};
+export async function workerAdapter(makePort:()=>Port=createWorkerPort,timeout=30000,signal?:AbortSignal){
+ const factory=async()=>{const p=new WorkerProvider(makePort(),timeout,signal);try{await p.init(fixture());return p}catch(e){await p.dispose();throw e}};
  return new Adapter(await factory(),factory);
 }
