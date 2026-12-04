@@ -16,6 +16,7 @@ try{
   check('automatic Worker startup',await visible(page.getByText('KubeSim Worker ready',{exact:true}))&&workers>=1);
   // Observe the actual UI across several background ticks. Background work must not
   // show the foreground command spinner or disable the controls/editor.
+  check('exact Playground welcome message',await visible(log.getByText('Welcome to KubeLearn Playground!!',{exact:true})));
   const quiet=await page.evaluate(async()=>{
    const button=Array.from(document.querySelectorAll('button')).find(b=>b.textContent?.trim()==='Get pods');
    const editor=document.querySelector('.lab-editor .cm-content');

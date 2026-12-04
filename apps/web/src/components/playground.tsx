@@ -15,6 +15,7 @@ import {displayResources,slotCapacity,workerFlag,workerHelp,recoverableInputErro
 type Goal='scale'|'heal'|'service'|'config'|'volume'|'namespace'|'ingress';
 type LogLine={command:string;text:string;ok:boolean};
 const resourceKey=resourceIdentity;
+const playgroundWelcome='Welcome to KubeLearn Playground!!';
 const manifestExtensions=[yamlLanguage(),EditorView.contentAttributes.of({'aria-label':'YAML manifest',tabindex:'0'})];
 const manifestSetup={lineNumbers:true,foldGutter:true,highlightActiveLine:true};
 const commandName=(r:DisplayResource)=>r.kind.toLowerCase()+'/'+r.name+(r.namespace?' -n '+r.namespace:'');
@@ -85,7 +86,7 @@ function PlaygroundSession({goal,onPass,initialManifest,standalone=false,experim
  const elapsedRef=useRef(0),clockTask=useRef<Promise<void>|null>(null),clockFault=useRef(false);
  const [autoClock,setAutoClock]=useState(true),[watching,setWatching]=useState(false);
  const activeWatch=useRef<string|null>(null),watchSeq=useRef(0);
- const [lines,setLines]=useState<LogLine[]>([{command:'',text:'Welcome to the Kubernetes sandbox. Try kubectl get pods.',ok:true}]);
+ const [lines,setLines]=useState<LogLine[]>([{command:'',text:playgroundWelcome,ok:true}]);
  useEffect(()=>{
   if(!experimental)return;
   const controller=new AbortController();workerAbort.current=controller;
@@ -95,7 +96,7 @@ function PlaygroundSession({goal,onPass,initialManifest,standalone=false,experim
    workerRef.current=adapter;
    const view=await adapter.inspect();if(controller.signal.aborted)return;
    workerViewsRef.current=view;setWorkerViews(view);setWorkerReady(true);
-   setLines([{command:'',text:'KubeSim ready. Commands use an isolated browser Worker. Cluster time advances automatically while this tab is visible; pause it for step-by-step practice.',ok:true}]);
+   setLines([{command:'',text:playgroundWelcome,ok:true}]);
   }).catch(e=>{if(!controller.signal.aborted)setWorkerFault(String(e))});
   return()=>{controller.abort();workerRef.current=null;workerAbort.current=null};
  },[experimental]);
