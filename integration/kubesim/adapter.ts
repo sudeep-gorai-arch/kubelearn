@@ -1,4 +1,5 @@
 import {parseAllDocuments,visit,isAlias,isNode} from 'yaml';
+import {terminalPlan,terminalText} from './terminal-output.js';
 import type {CommandResult,Resource} from './vendor/packages/contracts/index.js';
 export const engineCommit='03a71ec4b8c8a41b751639250831342a18f90c6d';
 export const fixtureVersion='kubelearn-demo-v1';
@@ -75,17 +76,17 @@ export class Adapter {
   const prior=this.#journal.get(id);if(prior){if(prior.command!==command||prior.stdin!==stdin)throw Error('Operation ID conflict');if(this.#lastId!==id)throw Error('Stale operation replay; inspect current state');return structuredClone(prior.result)}
   if(this.#journal.size>=100)throw Error('Operation limit; restart explicitly');
   if(this.#journalBytes>=8*1024*1024)throw Error('Adapter journal memory limit; restart explicitly');
-  const inputs=inputsFor(command,stdin);
+  const inputs=inputsFor(command,stdin),plan=terminalPlan(command);
   if(this.#used+inputs.length>128)throw Error('Request journal limit; restart explicitly');
   const before=project(await this.provider.inspect()),results:CommandResult[]=[];
   try{
    for(let i=0;i<inputs.length;i++){
     this.#used++;
-    const r=await this.provider.execute(command,id+':'+i,inputs[i]);results.push(r);
+    const r=await this.provider.execute(plan.command,id+':'+i,inputs[i]);results.push(r);
     if(r.exitCode!==0)break;
    }
    const state=project(await this.provider.inspect()),last=results.at(-1)!;
-   const result:Result={results,state,diff:diff(before,state),ok:results.every(r=>r.exitCode===0),text:results.map(r=>[r.stdout,r.stderr].filter(Boolean).join('\n')).join('\n'),revision:last.revision,virtualTime:last.virtualTime};
+   const result:Result={results,state,diff:diff(before,state),ok:results.every(r=>r.exitCode===0),text:results.map(r=>terminalText(plan,r)).join('\n'),revision:last.revision,virtualTime:last.virtualTime};
    this.#journal.set(id,{command,stdin,result:structuredClone(result)});this.#journalBytes+=size(JSON.stringify({command,stdin,result}));this.#lastId=id;return result;
   }catch(err){this.#poisoned=true;throw new Error('Uncertain operation outcome; restart explicitly',{cause:err})}
  }
