@@ -1,5 +1,5 @@
 {
-  "commit": "03a71ec4b8c8a41b751639250831342a18f90c6d",
+  "commit": "190e7b75c6200ee7209ed7d965710d8b37f8d56c",
   "files": [
     {
       "path": "packages/contracts/index.d.ts",
@@ -27,7 +27,7 @@
     },
     {
       "path": "packages/sdk/cli.ts",
-      "sha": "3379f111de68dbe7cb0db426366d1173f4ebf0c9"
+      "sha": "073ee63e80d0901416fc276071b18f1766995572"
     },
     {
       "path": "packages/sdk/index.ts",

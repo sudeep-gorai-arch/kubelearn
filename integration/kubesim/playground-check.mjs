@@ -15,7 +15,8 @@ try{
  else {
   check('automatic Worker startup',await visible(page.getByText('KubeSim Worker ready',{exact:true}))&&workers>=1);
   await run('kubectl get pods');check('native terminal output',await waitText('NAME')&&await waitText('web'));
-  await run('kubectl get pods -A');check('unsupported command not faked',await waitText('Unsupported:')&&await waitText('Use kubectl get RESOURCE'));
+  await run('kubectl get pods -A');check('all namespace table',await waitText('NAMESPACE'));
+  await run('kubectl get pods -w');check('unsupported command not faked',await waitText('Unsupported:')&&await waitText('advance virtual time'));
   await page.getByRole('button',{name:'Load Service YAML'}).click();await page.getByRole('button',{name:'Check manifest'}).click();
   check('preview does not create service',await visible(page.getByText('Preview only — no resources changed.',{exact:false}))&&await visible(page.getByText('No Services yet.',{exact:false})));
   await page.getByRole('button',{name:'Apply YAML →'}).click();await page.getByRole('button',{name:'Advance time +4s'}).click();

@@ -19,8 +19,8 @@ function tokenize(command:string){
  }
  if(q)invalid('unclosed quote');if(started)tokens.push(value);if(tokens.length>64)fail('LimitExceeded','command tokens');return tokens
 }
-const options:Record<string,string>={'-n':'namespace','--namespace':'namespace','-o':'output','--output':'output','-l':'selector','--selector':'selector','-f':'filename','--filename':'filename','-p':'patch','--patch':'patch','--type':'type','--replicas':'replicas','-c':'container','--container':'container','--previous':'previous','--tail':'tail','--to-revision':'to-revision','--image':'image','--restart':'restart','--watch':'watch','--as':'as','--subresource':'subresource','--overwrite':'overwrite','--ignore-not-found':'ignore-not-found','--field-selector':'field-selector','--from-literal':'from-literal'};
-const booleanFlags=new Set(['previous','watch','overwrite','ignore-not-found']);
+const options:Record<string,string>={'-n':'namespace','--namespace':'namespace','-o':'output','--output':'output','-l':'selector','--selector':'selector','-f':'filename','--filename':'filename','-p':'patch','--patch':'patch','--type':'type','--replicas':'replicas','-c':'container','--container':'container','--previous':'previous','--tail':'tail','--to-revision':'to-revision','--image':'image','--restart':'restart','--watch':'watch','--as':'as','--subresource':'subresource','--overwrite':'overwrite','--ignore-not-found':'ignore-not-found','--field-selector':'field-selector','--from-literal':'from-literal','-A':'all-namespaces','--all-namespaces':'all-namespaces','--no-headers':'no-headers','--all':'all','--port':'port','--target-port':'target-port','--name':'name'};
+const booleanFlags=new Set(['previous','watch','overwrite','ignore-not-found','all-namespaces','no-headers','all']);
 function parse(tokens:string[],verb:string){
  const args:string[]=[],flags:Record<string,string>=Object.create(null);
  for(let i=0;i<tokens.length;i++){
@@ -91,25 +91,85 @@ function podState(p:StoredResource){
  const reason=waiting&&record(waiting.state)&&record(waiting.state.waiting)?waiting.state.waiting.reason:undefined;
  return {ready:rows.filter(r=>record(r)&&r.ready===true).length,total:Array.isArray(p.spec?.containers)?p.spec.containers.length:0,restarts:rows.reduce((n,r)=>n+(record(r)&&typeof r.restartCount==='number'?r.restartCount:0),0),status:String(reason??p.status?.reason??p.status?.phase??'Pending')}
 }
-function table(rows:StoredResource[],kind:string){
- let headers=['NAME'],data:string[][]=[];
- if(kind==='Pod'){headers=['NAME','READY','STATUS','RESTARTS','NODE','IP'];data=rows.map(p=>{const s=podState(p);return [p.metadata.name,s.ready+'/'+s.total,s.status,String(s.restarts),String(p.spec?.nodeName??'<none>'),String(p.status?.podIP??'<none>')]})}
- else if(kind==='Service'){headers=['NAME','TYPE','CLUSTER-IP','PORT(S)'];data=rows.map(r=>[r.metadata.name,String(r.spec?.type),String(r.spec?.clusterIP),Array.isArray(r.spec?.ports)?r.spec.ports.map(p=>record(p)?String(p.port)+'/'+String(p.protocol):'').join(','):''])}
- else if(kind==='ServiceAccount'){headers=['NAME','SECRETS'];data=rows.map(r=>[r.metadata.name,'0'])}
- else if(kind==='Role'||kind==='ClusterRole'){headers=['NAME','RULES'];data=rows.map(r=>[r.metadata.name,String(Array.isArray(r.rules)?r.rules.length:0)])}
- else if(kind==='RoleBinding'||kind==='ClusterRoleBinding'){headers=['NAME','ROLE'];data=rows.map(r=>[r.metadata.name,record(r.roleRef)?String(r.roleRef.kind)+'/'+String(r.roleRef.name):''])}
- else if(kind==='PersistentVolume'){headers=['NAME','CAPACITY','ACCESS MODES','RECLAIM POLICY','STATUS','CLAIM','STORAGECLASS'];data=rows.map(r=>[r.metadata.name,String(record(r.spec?.capacity)?r.spec.capacity.storage:''),String(r.spec?.accessModes),String(r.spec?.persistentVolumeReclaimPolicy),String(r.status?.phase),record(r.spec?.claimRef)?String(r.spec.claimRef.namespace)+'/'+String(r.spec.claimRef.name):'',String(r.spec?.storageClassName??'')])}
- else if(kind==='PersistentVolumeClaim'){headers=['NAME','STATUS','VOLUME','CAPACITY','ACCESS MODES','STORAGECLASS'];data=rows.map(r=>[r.metadata.name,String(r.status?.phase),String(r.spec?.volumeName??''),String(record(r.status?.capacity)?r.status.capacity.storage:''),String(r.status?.accessModes??''),String(r.spec?.storageClassName??'')])}
- else if(kind==='StorageClass'){headers=['NAME','PROVISIONER','RECLAIMPOLICY','VOLUMEBINDINGMODE'];data=rows.map(r=>[r.metadata.name,String(r.provisioner),String(r.reclaimPolicy),String(r.volumeBindingMode)])}
- else if(kind==='NetworkPolicy'){headers=['NAME','POD-SELECTOR'];data=rows.map(r=>[r.metadata.name,record(r.spec?.podSelector)&&record(r.spec.podSelector.matchLabels)?Object.entries(r.spec.podSelector.matchLabels).map(([k,v])=>k+'='+String(v)).join(',')||'<none>':'<none>'])}
- else if(kind==='Ingress'){headers=['NAME','CLASS','HOSTS','ADDRESS','PORTS'];data=rows.map(r=>[r.metadata.name,String(r.spec?.ingressClassName??'<none>'),Array.isArray(r.spec?.rules)?r.spec.rules.map(x=>record(x)?String(x.host||'*'):'').join(',')||'*':'*','<none>','80'])}
- else if(kind==='EndpointSlice'){headers=['NAME','ADDRESSTYPE','PORTS','ENDPOINTS'];data=rows.map(r=>[r.metadata.name,String(r.addressType),Array.isArray(r.ports)?r.ports.map(p=>record(p)?String(p.port):'').join(',')||'<unset>':'<unset>',Array.isArray(r.endpoints)?r.endpoints.flatMap(e=>record(e)&&Array.isArray(e.addresses)?e.addresses.map(String):[]).join(',')||'<none>':'<none>'])}
- else if(kind==='Deployment'||kind==='ReplicaSet'){headers=['NAME','DESIRED','READY','AVAILABLE'];data=rows.map(r=>[r.metadata.name,String(r.spec?.replicas??0),String(r.status?.readyReplicas??0),String(r.status?.availableReplicas??0)])}
- else if(kind==='Job'){headers=['NAME','COMPLETIONS','ACTIVE','FAILED'];data=rows.map(r=>[r.metadata.name,String(r.status?.succeeded??0)+'/'+String(r.spec?.completions??'?'),String(r.status?.active??0),String(r.status?.failed??0)])}
- else if(kind==='Node'){headers=['NAME','STATUS','SCHEDULING'];data=rows.map(r=>[r.metadata.name,Array.isArray(r.status?.conditions)&&r.status.conditions.some(x=>record(x)&&x.type==='Ready'&&x.status==='True')?'Ready':'NotReady',r.spec?.unschedulable?'SchedulingDisabled':'Enabled'])}
- else data=rows.map(r=>[r.metadata.name]);
- const widths=headers.map((h,i)=>Math.max(h.length,...data.map(r=>r[i].length)));
- return [headers,...data].map(r=>r.map((s,i)=>i===r.length-1?s:s.padEnd(widths[i]+2)).join('')).join('\n')+'\n'
+const obj=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:{};
+const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
+const str=(v:unknown,fallback='<unknown>')=>typeof v==='string'||typeof v==='number'?String(v):fallback;
+const count=(v:unknown)=>Object.keys(obj(v)).length;
+const num=(v:unknown)=>typeof v==='number'?v:0;
+const epoch=Date.UTC(2025,0,1);
+function duration(ms:number):string{
+ const s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24),y=Math.floor(d/365);
+ if(s<60)return s+'s';if(m<10)return m+'m'+s%60+'s';if(m<60)return m+'m';
+ if(h<8)return h+'h'+m%60+'m';if(h<48)return h+'h';if(d<8)return d+'d'+h%24+'h';if(d<365)return d+'d';return y+'y';
+}
+const age=(r:Resource,time:number)=>{const created=Date.parse(r.metadata.creationTimestamp??'');return Number.isFinite(created)?duration(epoch+time-created):'<unknown>'};
+const condition=(status:Record<string,unknown>,type:string)=>list(status.conditions).map(obj).find(c=>c.type===type);
+const join=(v:unknown)=>list(v).map(x=>str(x)).join(',');
+const access=(v:unknown)=>list(v).map(x=>({ReadWriteOnce:'RWO',ReadOnlyMany:'ROX',ReadWriteMany:'RWX',ReadWriteOncePod:'RWOP'}[str(x) as 'ReadWriteOnce']??str(x))).join(',');
+const labels=(v:unknown)=>Object.entries(obj(v)).map(([k,x])=>k+'='+str(x)).join(',')||'<none>';
+function render(headers:string[],rows:string[][],noHeaders=false):string{
+ const widths=headers.map((h,i)=>Math.max(noHeaders?0:h.length,...rows.map(r=>r[i]?.length??0)));
+ return [...(noHeaders?[]:[headers]),...rows].map(r=>r.map((s,i)=>i===r.length-1?s:s.padEnd(widths[i]+3)).join('').trimEnd()).join('\n')+'\n';
+}
+function resourceRow(r:Resource,time:number,wide:boolean):[string[],string[]]{
+ const p=obj(r.spec),s=obj(r.status),name=r.metadata.name,a=age(r,time);
+ const result=(h:string[],v:string[],wh:string[]=[],wv:string[]=[]):[string[],string[]]=>[['NAME',...h,'AGE',...(wide?wh:[])],[name,...v,a,...(wide?wv:[])]];
+ switch(r.kind){
+  case 'Pod':{
+   const containers=list(p.containers).map(obj),statuses=list(s.containerStatuses).map(obj);
+   const reason=statuses.map(x=>obj(obj(x.state).waiting).reason).find(x=>typeof x==='string')??statuses.map(x=>obj(obj(x.state).terminated).reason).find(x=>typeof x==='string');
+   const init=list(s.initContainerStatuses).map(obj),initPending=init.findIndex(x=>obj(obj(x.state).terminated).exitCode!==0);
+   const phase=r.metadata&&obj(r.metadata).deletionTimestamp?'Terminating':initPending>=0?'Init:'+initPending+'/'+init.length:str(reason??s.reason??s.phase,'Pending');
+   return result(['READY','STATUS','RESTARTS'],[statuses.filter(x=>x.ready===true).length+'/'+containers.length,phase,String([...statuses,...init].reduce((n,x)=>n+num(x.restartCount),0))],['IP','NODE','NOMINATED NODE','READINESS GATES'],[str(s.podIP,'<none>'),str(p.nodeName,'<none>'),str(s.nominatedNodeName,'<none>'),list(p.readinessGates).length?'<unknown>':'<none>']);
+  }
+  case 'Deployment':return result(['READY','UP-TO-DATE','AVAILABLE'],[num(s.readyReplicas)+'/'+num(p.replicas),String(num(s.updatedReplicas)),String(num(s.availableReplicas))],['CONTAINERS','IMAGES','SELECTOR'],[list(obj(obj(p.template).spec).containers).map(x=>str(obj(x).name)).join(','),list(obj(obj(p.template).spec).containers).map(x=>str(obj(x).image)).join(','),labels(obj(p.selector).matchLabels)]);
+  case 'ReplicaSet':return result(['DESIRED','CURRENT','READY'],[String(num(p.replicas)),String(num(s.replicas)),String(num(s.readyReplicas))],['CONTAINERS','IMAGES','SELECTOR'],[list(obj(obj(p.template).spec).containers).map(x=>str(obj(x).name)).join(','),list(obj(obj(p.template).spec).containers).map(x=>str(obj(x).image)).join(','),labels(obj(p.selector).matchLabels)]);
+  case 'Service':{
+   const type=str(p.type,'ClusterIP'),external=join(p.externalIPs)||list(obj(s.loadBalancer).ingress).map(x=>str(obj(x).ip??obj(x).hostname)).join(',')||(type==='ExternalName'?str(p.externalName,'<none>'):type==='LoadBalancer'?'<pending>':'<none>');
+   return result(['TYPE','CLUSTER-IP','EXTERNAL-IP','PORT(S)'],[type,str(p.clusterIP,'<none>'),external,list(p.ports).map(x=>{const o=obj(x);return str(o.port)+(o.nodePort?':'+str(o.nodePort):'')+'/'+str(o.protocol,'TCP')}).join(',')||'<none>'],['SELECTOR'],[labels(p.selector)]);
+  }
+  case 'Node':{
+   const roles=Object.keys(r.metadata.labels??{}).filter(k=>k.startsWith('node-role.kubernetes.io/')).map(k=>k.split('/')[1]).join(',')||'<none>',info=obj(s.nodeInfo);
+   const address=(type:string)=>str(list(s.addresses).map(obj).find(x=>x.type===type)?.address,'<none>');
+   return [['NAME','STATUS','ROLES','AGE','VERSION',...(wide?['INTERNAL-IP','EXTERNAL-IP','OS-IMAGE','KERNEL-VERSION','CONTAINER-RUNTIME']:[])],[name,(condition(s,'Ready')?.status==='True'?'Ready':'NotReady')+(p.unschedulable?',SchedulingDisabled':''),roles,a,str(info.kubeletVersion),...(wide?[address('InternalIP'),address('ExternalIP'),str(info.osImage),str(info.kernelVersion),str(info.containerRuntimeVersion)]:[])]];
+  }
+  case 'Namespace':return result(['STATUS'],[str(s.phase,'Active')]);
+  case 'ConfigMap':return result(['DATA'],[String(count(r.data)+count(r.binaryData))]);
+  case 'Secret':return result(['TYPE','DATA'],[str(r.type,'Opaque'),String(count(r.data))]);
+  case 'ServiceAccount':return result(['SECRETS'],[String(list(r.secrets).length)]);
+  case 'Role':case 'ClusterRole':return result([],[]);
+  case 'RoleBinding':case 'ClusterRoleBinding':return result(['ROLE'],[str(obj(r.roleRef).kind)+'/'+str(obj(r.roleRef).name)],['USERS','GROUPS','SERVICEACCOUNTS'],['User','Group','ServiceAccount'].map(k=>list(r.subjects).map(obj).filter(x=>x.kind===k).map(x=>(k==='ServiceAccount'?str(x.namespace,'')+'/':'')+str(x.name)).join(',')));
+  case 'PersistentVolume':return result(['CAPACITY','ACCESS MODES','RECLAIM POLICY','STATUS','CLAIM','STORAGECLASS','VOLUMEATTRIBUTESCLASS','REASON'],[str(obj(p.capacity).storage,''),access(p.accessModes),str(p.persistentVolumeReclaimPolicy,''),str(s.phase),p.claimRef?str(obj(p.claimRef).namespace)+'/'+str(obj(p.claimRef).name):'',str(p.storageClassName,''),str(p.volumeAttributesClassName,'<unset>'),str(s.reason,'')]);
+  case 'PersistentVolumeClaim':return [['NAME','STATUS','VOLUME','CAPACITY','ACCESS MODES','STORAGECLASS','VOLUMEATTRIBUTESCLASS','AGE'],[name,str(s.phase),str(p.volumeName,''),str(obj(s.capacity).storage,''),access(s.accessModes),str(p.storageClassName,''),str(p.volumeAttributesClassName,'<unset>'),a]];
+  case 'StorageClass':return result(['PROVISIONER','RECLAIMPOLICY','VOLUMEBINDINGMODE','ALLOWVOLUMEEXPANSION'],[str(r.provisioner),str(r.reclaimPolicy),str(r.volumeBindingMode),String(r.allowVolumeExpansion===true)]);
+  case 'NetworkPolicy':return result(['POD-SELECTOR'],[labels(obj(p.podSelector).matchLabels)]);
+  case 'Ingress':return result(['CLASS','HOSTS','ADDRESS','PORTS'],[str(p.ingressClassName,'<none>'),list(p.rules).map(x=>str(obj(x).host,'*')).join(',')||'*',list(obj(s.loadBalancer).ingress).map(x=>str(obj(x).ip??obj(x).hostname)).join(','),list(p.tls).length?'80, 443':'80']);
+  case 'EndpointSlice':return result(['ADDRESSTYPE','PORTS','ENDPOINTS'],[str(r.addressType),list(r.ports).map(x=>str(obj(x).port)).join(',')||'<unset>',list(r.endpoints).flatMap(x=>list(obj(x).addresses).map(a=>str(a))).join(',')||'<none>']);
+  case 'Job':{
+   const start=Date.parse(str(s.startTime,'')),end=Date.parse(str(s.completionTime,''));
+   const elapsed=Number.isFinite(start)?duration((Number.isFinite(end)?end:epoch+time)-start):'';
+   const state=condition(s,'Complete')?.status==='True'?'Complete':condition(s,'Failed')?.status==='True'?'Failed':p.suspend?'Suspended':'Running';
+   return result(['STATUS','COMPLETIONS','DURATION'],[state,num(s.succeeded)+'/'+str(p.completions,'1'),elapsed],['CONTAINERS','IMAGES','SELECTOR'],[list(obj(obj(p.template).spec).containers).map(x=>str(obj(x).name)).join(','),list(obj(obj(p.template).spec).containers).map(x=>str(obj(x).image)).join(','),labels(obj(p.selector).matchLabels)]);
+  }
+  default:return result([],[]);
+ }
+}
+
+// Serialize JSON-compatible engine objects as YAML without executable tags, anchors or dependencies.
+function yamlOutput(value:unknown,indent=0):string{
+ const pad=' '.repeat(indent);
+ const scalar=(x:unknown)=>x===null?'null':typeof x==='string'?JSON.stringify(x):String(x);
+ const complex=(x:unknown)=>x!==null&&typeof x==='object'&&Object.keys(x).length>0;
+ const simple=(x:unknown)=>Array.isArray(x)?'[]':x!==null&&typeof x==='object'?'{}':scalar(x);
+ const key=(k:string)=>/^[A-Za-z_][A-Za-z0-9_.\/-]*$/.test(k)&&!['true','false','null','Null','True','False','NULL','TRUE','FALSE'].includes(k)?k:JSON.stringify(k);
+ if(Array.isArray(value))return value.length?value.map(x=>complex(x)?pad+'-\n'+yamlOutput(x,indent+2):pad+'- '+simple(x)).join('\n'):pad+'[]';
+ if(value!==null&&typeof value==='object')return Object.keys(value).length?Object.entries(value).map(([k,x])=>complex(x)?pad+key(k)+':\n'+yamlOutput(x,indent+2):pad+key(k)+': '+simple(x)).join('\n'):pad+'{}';
+ return pad+scalar(value);
+}
+function resourceTable(rows:StoredResource[],kind:string,time:number,wide:boolean,noHeaders:boolean,all:boolean,ns:string,namespaced:boolean){
+ if(!rows.length)return noHeaders?'':namespaced&&!all?'No resources found in '+ns+' namespace.\n':'No resources found\n';
+ const pairs=rows.map(r=>resourceRow(r,time,wide));
+ return render([...(all&&namespaced?['NAMESPACE']:[]),...pairs[0][0]],pairs.map((p,i)=>[...(all&&namespaced?[rows[i].metadata.namespace??'']:[]),...p[1]]),noHeaders);
 }
 function describe(c:Cluster,o:StoredResource){
  const rows=['Name: '+o.metadata.name,'Kind: '+o.kind,'Namespace: '+(o.metadata.namespace??'<cluster>'),'Labels: '+JSON.stringify(o.metadata.labels??{}),'Annotations: '+(o.kind==='Secret'?'[omitted]':JSON.stringify(o.metadata.annotations??{}))];
@@ -158,7 +218,7 @@ export function executeCLI(c:Cluster,command:string,stdin?:string,principal?:str
   const result=c.authorize(principal,{verb:args[1],apiGroup:def.apiVersion.includes('/')?def.apiVersion.split('/')[0]:'',resource:def.name+(sub?'/'+sub:''),...(def.namespaced?{namespace:namespace(c,flags)}:{}),...(name?{name}:{})});
   return {stdout:result.allowed?'yes\n':'no\n',secret:false,exitCode:result.allowed?0:1};
  }
- if(verb==='api-resources'){only(flags,[]);if(args.length)invalid('unexpected argument');return {stdout:JSON.stringify(discoverResources()),secret:false}}
+ if(verb==='api-resources'){only(flags,[]);if(args.length)invalid('unexpected argument');return {stdout:render(['NAME','SHORTNAMES','APIVERSION','NAMESPACED','KIND'],discoverResources().map(d=>[d.name,d.shortNames.join(','),d.apiVersion,String(d.namespaced),d.kind])),secret:false}}
  if(flags.filename!==undefined){
   only(flags,['filename','namespace']);if(flags.filename!=='-'||!['apply','create','delete'].includes(verb)||args.length)return unsupported('only one stdin manifest with -f - supported');
   if(stdin===undefined)return invalid('manifest stdin required');
@@ -242,6 +302,20 @@ export function executeCLI(c:Cluster,command:string,stdin?:string,principal?:str
   const o:Resource=verb==='run'?{apiVersion:'v1',kind:'Pod',metadata,spec:{containers,restartPolicy:flags.restart??'Always'}}:{apiVersion:'apps/v1',kind:'Deployment',metadata,spec:{replicas:flags.replicas===undefined?1:numeric(flags.replicas,'replicas'),selector:{matchLabels:{app:name}},template:{metadata:{labels:{app:name}},spec:{containers}}}};
   write('create',o.kind,undefined,ns);c.create(o);return {stdout:o.kind.toLowerCase()+'/'+name+' created\n',secret:false}
  }
+ if(verb==='expose'){
+  only(flags,['namespace','port','target-port','name','type']);
+  const {def,name}=ref(args);if(!['Pod','Deployment','ReplicaSet'].includes(def.kind))return unsupported('expose supports Pod, Deployment or ReplicaSet');
+  if(flags.type!==undefined&&flags.type!=='ClusterIP')return unsupported('only ClusterIP services supported');
+  const serviceName=flags.name??name!;if(!nameOK(serviceName))return invalid('invalid service name');
+  access('get',def.kind,name,ns);write('create','Service',undefined,ns);
+  const source=c.get(def.kind,name!,ns);
+  const match=def.kind==='Pod'?source.metadata.labels:obj(source.spec?.selector).matchLabels;
+  if(!record(match)||!Object.keys(match).length||Object.values(match).some(v=>typeof v!=='string'))return invalid('expose requires a nonempty equality selector');
+  const port=numeric(flags.port,'port'),target=flags['target-port']===undefined?port:numeric(flags['target-port'],'target-port');
+  if(port<1||port>65535||target<1||target>65535)return invalid('invalid port');
+  c.create({apiVersion:'v1',kind:'Service',metadata:{name:serviceName,namespace:ns},spec:{type:'ClusterIP',selector:match,ports:[{port,targetPort:target,protocol:'TCP'}]}});
+  return {stdout:'service/'+serviceName+' exposed\n',secret:false};
+ }
  if(verb==='cordon'||verb==='uncordon'){
   only(flags,[]);if(args.length!==1||!nameOK(args[0]))invalid('node name required');
   access('get','Node',args[0]);write('patch','Node',args[0]);const n=c.get('Node',args[0]);c.replace({...n,spec:{...n.spec,unschedulable:verb==='cordon'}});return {stdout:'node/'+args[0]+' '+(verb==='cordon'?'cordoned':'uncordoned')+'\n',secret:false}
@@ -250,7 +324,14 @@ export function executeCLI(c:Cluster,command:string,stdin?:string,principal?:str
   only(flags,['namespace','container','previous','tail']);if(args.length!==1)invalid('one pod or job required');
   const {def,name}=ref([args[0].includes('/')?args[0]:'pod/'+args[0]]);let pod=name!;
   if(def.kind==='Job'){access('get','Job',pod,ns);access('list','Pod',undefined,ns);const j=c.get('Job',pod,ns);const p=c.list('Pod',ns).find(p=>p.metadata.ownerReferences?.some(r=>r.uid===j.metadata.uid&&r.controller===true));if(!p)return fail('NotFound','job pod not found');pod=p.metadata.name}
-  else if(def.kind!=='Pod')return unsupported('logs resource unsupported');
+  else if(def.kind==='Deployment'||def.kind==='ReplicaSet'){
+   access('get',def.kind,pod,ns);access('list','Pod',undefined,ns);
+   const workload=c.get(def.kind,pod,ns);
+   let owners=[workload.metadata.uid];
+   if(def.kind==='Deployment'){access('list','ReplicaSet',undefined,ns);owners=c.list('ReplicaSet',ns).filter(r=>r.metadata.ownerReferences?.some(x=>x.uid===workload.metadata.uid&&x.controller===true)).map(r=>r.metadata.uid)}
+   const selected=c.list('Pod',ns).filter(p=>p.metadata.ownerReferences?.some(x=>owners.includes(x.uid)&&x.controller===true)).sort((a,b)=>Number(b.status?.phase==='Running')-Number(a.status?.phase==='Running')||a.metadata.name.localeCompare(b.metadata.name))[0];
+   if(!selected)return fail('NotFound','workload pod not found');pod=selected.metadata.name;
+  }else if(def.kind!=='Pod')return unsupported('logs resource unsupported');
   access('get','Pod',pod,ns,'log');let out=c.containerLogs(pod,flags.container,flags.previous==='true',ns);
   if(flags.tail!==undefined&&flags.tail!=='-1'){const n=numeric(flags.tail,'tail');const lines=out.replace(/\n$/,'').split('\n');out=n===0||!out?'':lines.slice(-n).join('\n')+(out.endsWith('\n')?'\n':'')}
   return {stdout:out,secret:false}
@@ -276,28 +357,43 @@ export function executeCLI(c:Cluster,command:string,stdin?:string,principal?:str
   const container=(ps.containers as Record<string,unknown>[]).find(x=>x.name===assignment.slice(0,eq));if(!container)return fail('NotFound','container not found');container.image=assignment.slice(eq+1);
   c.replace({...o,spec});return {stdout:label(def,name!)+' image updated\n',secret:false}
  }
- const {def,name}=ref(args,verb!=='get'&&verb!=='describe');const kind=def.kind,secret=kind==='Secret';
+ const {def,name}=ref(args,verb!=='get'&&verb!=='describe'&&verb!=='delete');const kind=def.kind,secret=kind==='Secret';
  if(verb==='get'||verb==='describe'){
-  only(flags,verb==='get'?['namespace','output','selector','field-selector','ignore-not-found']:['namespace','selector']);
+  only(flags,verb==='get'?['namespace','output','selector','field-selector','ignore-not-found','all-namespaces','no-headers']:['namespace','selector']);
   if(name&&(flags.selector!==undefined||flags['field-selector']!==undefined))return invalid('selector with named resource');
   if(!name&&flags['ignore-not-found']!==undefined)return unsupported('ignore-not-found requires named get');
   const format=flags.output;
   const scalar=format?.startsWith('jsonpath=')?scalarPath(format):undefined;
   if(scalar&&!name)return unsupported('JSONPath requires named get');
-  if(format!==undefined&&!scalar&&!['wide','table','name','json'].includes(format))return unsupported('output format unsupported');
-  access(name?'get':'list',kind,name,ns);if(verb==='describe'&&kind==='Service')access('list','EndpointSlice',undefined,ns);
+  if(format!==undefined&&!scalar&&!['wide','table','name','json','yaml'].includes(format))return unsupported('output format unsupported');
+  const all=flags['all-namespaces']==='true';
+  if(all&&name)return invalid('all namespaces with named resource');
+  if(all&&def.namespaced){const query={verb:'list',apiGroup:def.apiVersion.includes('/')?def.apiVersion.split('/')[0]:'',resource:def.name};if(!c.authorize(principal,query).allowed)return fail('Forbidden',def.name+' is forbidden at cluster scope');}else access(name?'get':'list',kind,name,ns);if(verb==='describe'&&kind==='Service')access('list','EndpointSlice',undefined,ns);
   const predicate=fieldPredicate(flags['field-selector'],def);
   const named=name?(verb==='get'?readNamed(c,def,name,ns,flags['ignore-not-found']==='true'):c.get(kind,name,ns)):undefined;
   if(name&&!named)return {stdout:'',secret};
-  const rows=named?[named]:c.list(kind,def.namespaced?ns:undefined,selector(flags.selector)).filter(predicate);
+  const rows=named?[named]:c.list(kind,def.namespaced&&!all?ns:undefined,selector(flags.selector)).filter(predicate).sort((a,b)=>(a.metadata.namespace??'').localeCompare(b.metadata.namespace??'')||a.metadata.name.localeCompare(b.metadata.name));
   if(scalar)return {stdout:scalar(rows[0]),secret};
   if(verb==='describe')return {stdout:rows.map(o=>describe(c,o)).join('\n'),secret};
-  if(format==='wide'||format==='table')return {stdout:table(rows,kind),secret};
+  if(format===undefined||format==='wide'||format==='table')return {stdout:resourceTable(rows,kind,c.virtualTime,format==='wide',flags['no-headers']==='true',all,ns,def.namespaced),secret};
   if(format==='name')return {stdout:rows.map(r=>def.kind.toLowerCase()+(def.apiVersion.includes('/')?'.'+def.apiVersion.split('/')[0]:'')+'/'+r.metadata.name).join('\n')+(rows.length?'\n':''),secret};
-  return {stdout:JSON.stringify(name?rows[0]:format==='json'?{apiVersion:'v1',kind:'List',items:rows}:rows),secret}
+  const document=name?rows[0]:{apiVersion:'v1',kind:'List',metadata:{},items:rows};
+  return {stdout:format==='yaml'?yamlOutput(document)+'\n':JSON.stringify(document,null,2)+'\n',secret}
  }
- if(verb==='create'&&kind==='Namespace'){only(flags,[]);write('create',kind);return {stdout:JSON.stringify(c.create({apiVersion:'v1',kind,metadata:{name:name!}})),secret}}
- if(verb==='delete'){only(flags,['namespace']);write('delete',kind,name!,ns);const removed=c.delete(kind,name!,ns);return {stdout:principal===undefined?JSON.stringify(removed):label(def,name!)+' deleted\n',secret}}
+ if(verb==='create'&&kind==='Namespace'){only(flags,[]);write('create',kind);c.create({apiVersion:'v1',kind,metadata:{name:name!}});return {stdout:'namespace/'+name+' created\n',secret}}
+ if(verb==='delete'){
+  only(flags,['namespace','selector','all','ignore-not-found']);
+  const bulk=flags.all==='true'||flags.selector!==undefined;
+  if(name&&bulk||flags.all==='true'&&flags.selector!==undefined||!name&&!bulk)return invalid('specify a name, selector, or --all');
+  const out=(n:string)=>def.kind.toLowerCase()+(def.apiVersion.includes('/')?'.'+def.apiVersion.split('/')[0]:'')+' "'+n+'" deleted\n';
+  if(name){write('delete',kind,name,ns);try{c.delete(kind,name,ns)}catch(e){if(e instanceof EngineError&&e.reason==='NotFound'){if(flags['ignore-not-found']==='true')return {stdout:'',secret};throw new CLIResourceNotFound(def,name)}throw e}return {stdout:out(name),secret}}
+  access('list',kind,undefined,ns);
+  const targets=c.list(kind,def.namespaced?ns:undefined,selector(flags.selector));
+  // Preauthorize every target before any mutation; individual core validation remains authoritative.
+  for(const target of targets)write('delete',kind,target.metadata.name,ns);
+  let stdout='';for(const target of targets){c.delete(kind,target.metadata.name,ns);stdout+=out(target.metadata.name)}
+  return {stdout:stdout||'No resources found\n',secret}
+ }
  if(verb==='scale'){only(flags,['namespace','replicas']);access('get',kind,name!,ns);write('update',kind,name!,ns,'scale');const o=c.get(kind,name!,ns);c.scale(kind,name!,numeric(flags.replicas,'replicas'),o.metadata.resourceVersion,ns);return {stdout:label(def,name!)+' scaled\n',secret}}
  if(verb==='patch'){
   only(flags,['namespace','patch','type']);if(flags.type!=='merge')return unsupported('only --type=merge supported');

@@ -1,6 +1,6 @@
 import {parseAllDocuments,visit,isAlias,isNode} from 'yaml';
 import type {CommandResult,Resource} from './vendor/packages/contracts/index.js';
-export const engineCommit='03a71ec4b8c8a41b751639250831342a18f90c6d';
+export const engineCommit='190e7b75c6200ee7209ed7d965710d8b37f8d56c';
 export const fixtureVersion='kubelearn-demo-v1';
 export const enabled=(flag:unknown)=>flag==='true';
 export interface Provider {requestIngress?(request:import('./vendor/packages/contracts/index.js').IngressRequest):Promise<import('./vendor/packages/contracts/index.js').IngressResult>;execute(command:string,id?:string,stdin?:string):Promise<CommandResult>;inspect():Promise<Resource[]>;advanceTime(ms:number):Promise<void>;snapshot():Promise<unknown>;restore(s:unknown):Promise<void>;dispose():Promise<void>}
