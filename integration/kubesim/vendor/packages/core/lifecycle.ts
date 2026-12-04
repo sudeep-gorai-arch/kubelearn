@@ -72,7 +72,7 @@ function fixtures(pod:StoredResource):Fixture[]|undefined{
   }
   const name=String(c.name),image=String(c.image);
   if(image==='nginx:kubesim-missing'&&(c.command===undefined||Array.isArray(c.command)&&!c.command.length))rows.push({name,image,mode:'pull',exitCode:0,output:''});
-  else if((image==='nginx:1.27'||image==='nginx:1.28')&&(c.command===undefined||Array.isArray(c.command)&&!c.command.length))rows.push({name,image,mode:'service',exitCode:0,output:'[simulated] nginx started\n'});
+  else if((image==='nginx:1.27'||image==='nginx:1.28')&&(c.command===undefined||Array.isArray(c.command)&&!c.command.length))rows.push({name,image,mode:'service',exitCode:0,output:'[simulated] nginx started\n[simulated] configuration loaded\n[simulated] worker process initialized\n[simulated] HTTP listener ready\n'});
   else if(image==='busybox:1.36'&&Array.isArray(c.command)&&c.command.length===2&&c.command[0]==='sleep'&&['600','3600'].includes(String(c.command[1]))&&typeof c.command[1]==='string')rows.push({name,image,mode:'exit',exitCode:0,output:'',duration:Number(c.command[1])*1000});
   else if(image==='busybox:1.36'&&(exact(c.command,'true')||exact(c.command,'false')))rows.push({name,image,mode:'exit',exitCode:exact(c.command,'true')?0:1,output:''});
   else if(image==='busybox:1.36'&&Array.isArray(c.command)&&c.command.length===2&&c.command[0]==='echo'&&typeof c.command[1]==='string'&&c.command[1].length<=1024&&!c.command[1].startsWith('-')&&!/[\\\x00-\x1f\x7f]/.test(c.command[1]))rows.push({name,image,mode:'exit',exitCode:0,output:c.command[1]+'\n'});

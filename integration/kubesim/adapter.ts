@@ -1,9 +1,11 @@
 import {parseAllDocuments,visit,isAlias,isNode} from 'yaml';
 import type {CommandResult,Resource} from './vendor/packages/contracts/index.js';
-export const engineCommit='190e7b75c6200ee7209ed7d965710d8b37f8d56c';
+export const engineCommit='c08cfcf4de3cfb88d4f16b7960fc8866875f17ad';
 export const fixtureVersion='kubelearn-demo-v1';
 export const enabled=(flag:unknown)=>flag==='true';
-export interface Provider {requestIngress?(request:import('./vendor/packages/contracts/index.js').IngressRequest):Promise<import('./vendor/packages/contracts/index.js').IngressResult>;execute(command:string,id?:string,stdin?:string):Promise<CommandResult>;inspect():Promise<Resource[]>;advanceTime(ms:number):Promise<void>;snapshot():Promise<unknown>;restore(s:unknown):Promise<void>;dispose():Promise<void>}
+export type WatchEvent={type:string;stdout:string;revision:string};
+export type WatchStart={ok:true;initial:string}|{ok:false;error:string};
+export interface Provider {startWatch?(id:string,command:string,notify:(event:WatchEvent)=>void):Promise<WatchStart>;stopWatch?(id:string):Promise<void>;requestIngress?(request:import('./vendor/packages/contracts/index.js').IngressRequest):Promise<import('./vendor/packages/contracts/index.js').IngressResult>;execute(command:string,id?:string,stdin?:string):Promise<CommandResult>;inspect():Promise<Resource[]>;advanceTime(ms:number):Promise<void>;snapshot():Promise<unknown>;restore(s:unknown):Promise<void>;dispose():Promise<void>}
 export type Factory=()=>Promise<Provider>;
 const size=(x:string)=>new TextEncoder().encode(x).length;
 const key=(r:Resource)=>r.kind+'/'+(r.metadata.namespace??'')+'/'+r.metadata.name;
@@ -69,6 +71,8 @@ export class Adapter {
   this.#busy=true;try{return await fn()}finally{this.#busy=false}
  }
  async requestIngress(request:import('./vendor/packages/contracts/index.js').IngressRequest){return this.#exclusive(async()=>{if(!this.provider.requestIngress)throw Error('Ingress probe unavailable');return this.provider.requestIngress(request)})}
+ async startWatch(id:string,command:string,notify:(event:WatchEvent)=>void){return this.#exclusive(async()=>{if(!this.provider.startWatch)throw Error('Watch transport unavailable');return this.provider.startWatch(id,command,notify)})}
+ async stopWatch(id:string){return this.#exclusive(async()=>{if(!this.provider.stopWatch)throw Error('Watch transport unavailable');await this.provider.stopWatch(id)})}
  async inspect(){return this.#exclusive(async()=>project(await this.provider.inspect()))}
  async #run(id:string,command:string,stdin?:string):Promise<Result>{
   if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!command.trim()||command.length>512||stdin!==undefined&&size(stdin)>16384)throw Error('Invalid operation');

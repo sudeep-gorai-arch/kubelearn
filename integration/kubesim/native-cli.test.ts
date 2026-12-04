@@ -19,7 +19,7 @@ describe('native KubeSim terminal formatting',()=>{
    expect((await cmd('ns','kubectl create namespace demo')).text).toBe('namespace/demo created\n');
    expect((await cmd('expose','kubectl expose deployment web --port=80')).text).toBe('service/web exposed\n');
    expect((await cmd('delete','kubectl delete pod '+pod.name)).text).toBe('pod "'+pod.name+'" deleted\n');
-   const after=await a.advanceTime(12000);expect(after.some(x=>x.kind==='Pod'&&x.ready&&x.uid!==pod.uid)).toBe(true);
+   const after=await a.advanceTime(12000);expect(after.some(x=>x.kind==='Pod'&&x.ready&&x.uid!==pod.uid&&x.name!==pod.name)).toBe(true);
    const denied=await cmd('denied','kubectl get secrets -A --as=guest');expect(denied.ok).toBe(false);expect(denied.text).toContain('Forbidden');
    const watch=await cmd('watch','kubectl get pods -w');expect(watch.ok).toBe(false);expect(watch.results[0].unsupported).toBe(true);
   }finally{await a.dispose()}

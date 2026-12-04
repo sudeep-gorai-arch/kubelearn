@@ -65,7 +65,7 @@ function createRS(c:Cluster,d:StoredResource,sets:StoredResource[],consume:()=>v
  const t=clone(template(d)),labels={...(t.metadata.labels as Record<string,string>),[HASH]:hash};t.metadata.labels=labels;
  const selector=clone(d.spec!.selector as Record<string,unknown>);selector.matchLabels={...(selector.matchLabels as Record<string,string>),[HASH]:hash};
  const name=uniqueName(d.metadata.name,c.list('ReplicaSet',ns(d)),hash);
- consume();c.create({apiVersion:'apps/v1',kind:'ReplicaSet',metadata:{name,namespace:ns(d),labels,annotations:{[REV]:String(next)},ownerReferences:[ownerRef(d)]},spec:{replicas:0,selector,template:t}})
+ consume();c.create({apiVersion:'apps/v1',kind:'ReplicaSet',metadata:{name,namespace:ns(d),labels,annotations:{[REV]:String(next),...(d.metadata.annotations?.['kubernetes.io/change-cause']===undefined?{}:{'kubernetes.io/change-cause':d.metadata.annotations['kubernetes.io/change-cause']})},ownerReferences:[ownerRef(d)]},spec:{replicas:0,selector,template:t}})
 }
 function resize(c:Cluster,r:StoredResource,n:number,consume:()=>void){consume();c.replace({...r,spec:{...r.spec,replicas:n}})}
 function counts(pods:StoredResource[]){return {replicas:pods.filter(active).length,readyReplicas:pods.filter(ready).length}}
@@ -79,7 +79,7 @@ function rsStep(c:Cluster,r:StoredResource,pods:StoredResource[],consume:()=>voi
   consume();c.delete('Pod',victim.metadata.name,ns(victim));return true
  }
  if(live.length<n){
-  const t=template(r),name=uniqueName(r.metadata.name,pods.filter(p=>ns(p)===ns(r)),'pod');
+  const t=template(r),name=uniqueName(r.metadata.name,pods.filter(p=>ns(p)===ns(r)),Number(c.revision).toString(36).padStart(5,'0'));
   const metadata:Metadata={name,namespace:ns(r),labels:clone(t.metadata.labels as Record<string,string>),ownerReferences:[ownerRef(r)]};
   if(t.metadata.annotations!==undefined)metadata.annotations=clone(t.metadata.annotations as Record<string,string>);
   consume();c.create({apiVersion:'v1',kind:'Pod',metadata,spec:clone(t.spec)});return true

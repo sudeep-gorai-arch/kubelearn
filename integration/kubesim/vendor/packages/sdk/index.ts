@@ -1,4 +1,4 @@
-import {executeCLI,CLIResourceNotFound} from './cli.js';
+import {executeCLI,CLIResourceNotFound,watchCLI} from './cli.js';
 import {inputLimit} from './manifest.js';
 import type {ResourceEvent,Topology,CommandResult,EngineSession,DNSQuery,VirtualRequest,IngressRequest,AuthorizationQuery} from '../contracts/index.js';
 import type {Limits,Snapshot} from '../core/index.js';
@@ -22,10 +22,18 @@ export class Session implements EngineSession {
   #logs:string[]=[];
   #requests=new Map<string,JournalEntry>();
   #topology=new Set<(topology:Topology)=>void>();
+  #watches=new Set<()=>void>();
+  #stopWatches(){for(const stop of [...this.#watches])stop()}
+  // Trusted host only: restricted sessions cannot obtain raw event subscriptions.
+  watch(command:string,notify:(event:{type:string;stdout:string;revision:string})=>void){
+    this.#trusted();this.#assertMutable();if(typeof command!=='string'||command.length>4096||typeof notify!=='function'||this.#watches.size>=8)throw new EngineError('LimitExceeded','watch subscription');
+    const stream=watchCLI(this.#cluster,command,event=>{this.#notifying=true;try{notify(event)}finally{this.#notifying=false}});
+    const stop=()=>{stream.stop();this.#watches.delete(stop)};this.#watches.add(stop);return {initial:stream.initial,stop};
+  }
   /** @param {number} seed @param {Partial<Limits>} limits */
   constructor(seed=1,limits:Partial<Limits>={},principal?:string,initialCluster?:Snapshot){this.#principal=principal===undefined?undefined:validatePrincipal(principal);this.#seed=seed;this.#cluster=initialCluster===undefined?new Cluster(seed,limits):Cluster.restore(initialCluster);this.#limits={...limits};if(initialCluster!==undefined){const state=this.#cluster.snapshot();this.#seed=state.seed;this.#limits={...state.limits}}this.#attach(this.#cluster)}
   /** @param {Cluster} c */
-  #attach(c:Cluster){this.#unsubscribe?.();this.#cluster=c;this.#unsubscribe=c.subscribe(e=>{this.#notifying=true;try{for(const fn of [...this.#listeners])try{fn(JSON.parse(JSON.stringify(e)))}catch{};if(this.#principal===undefined)this.#notifyTopology()}finally{this.#notifying=false}})}
+  #attach(c:Cluster){this.#stopWatches();this.#unsubscribe?.();this.#cluster=c;this.#unsubscribe=c.subscribe(e=>{this.#notifying=true;try{for(const fn of [...this.#listeners])try{fn(JSON.parse(JSON.stringify(e)))}catch{};if(this.#principal===undefined)this.#notifyTopology()}finally{this.#notifying=false}})}
   #notifyTopology(){const previous=this.#notifying;this.#notifying=true;try{for(const fn of [...this.#topology])try{fn(this.topology())}catch{}}finally{this.#notifying=previous}}
   /** @returns {Topology} */
   topology():Topology{this.#trusted();const nodes=this.#cluster.list().map(o=>({id:o.metadata.uid,kind:o.kind,name:o.metadata.name,namespace:o.metadata.namespace,owners:(o.metadata.ownerReferences??[]).map(r=>r.uid)}));const ids=new Set(nodes.map(n=>n.id));return {revision:this.#cluster.revision,nodes,edges:nodes.flatMap(n=>n.owners.filter(id=>ids.has(id)).map(id=>({from:id,to:n.id})))}}
@@ -62,7 +70,7 @@ export class Session implements EngineSession {
     }
     this.#attach(c);this.#seed=state.seed;this.#limits={...state.limits};this.#logs=[];this.#requests=journal;this.#notifyTopology()
   }
-  async dispose(){if(this.#disposed)return;this.#assertMutable();this.#unsubscribe?.();this.#unsubscribe=undefined;this.#listeners.clear();this.#topology.clear();this.#requests.clear();this.#logs=[];this.#cluster=new Cluster();this.#disposed=true}
+  async dispose(){if(this.#disposed)return;this.#assertMutable();this.#stopWatches();this.#unsubscribe?.();this.#unsubscribe=undefined;this.#listeners.clear();this.#topology.clear();this.#requests.clear();this.#logs=[];this.#cluster=new Cluster();this.#disposed=true}
   async reset(){this.#trusted();this.#assertMutable();this.#attach(new Cluster(this.#seed,this.#limits));this.#logs=[];this.#requests.clear();this.#notifyTopology()}
   /** @param {number} ms */
   async advanceTime(ms:number){this.#trusted();this.#assertMutable();this.#cluster.advance(ms)}

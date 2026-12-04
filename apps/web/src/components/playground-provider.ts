@@ -6,6 +6,6 @@ export const resourceIdentity=(r:{kind:string;namespace:string;name:string;uid?:
 export const slotCapacity=(r:DisplayResource)=>Number(r.capacity?.pods??r.spec.capacity)||0;
 export const displayResources=(v:View[]):DisplayResource[]=>v.map(r=>({...r,spec:{...r.spec}}));
 export const workerFlag=(standalone:boolean,flag:unknown)=>standalone&&flag==='true';
-export const workerHelp=(command:string)=>/\s(?:-w|--watch)(?:\s|$)/.test(command)?'Streaming watch is not supported; advance virtual time and repeat kubectl get.':'';
+export const workerHelp=(command:string)=>/\s(?:-w|--watch)(?:\s|$)/.test(command)?'Streaming watch is available from the Playground terminal for supported resources.':'';
 export const recoverableInputError=(e:unknown)=>/^(Invalid operation|Invalid YAML:|Manifest |Aliases, anchors|Unsafe manifest key|Unsupported manifest value|Converted manifest exceeds)/.test(e instanceof Error?e.message:'');
 export const workerStorage='apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: training-disk\nspec:\n  capacity:\n    storage: 2Gi\n  accessModes: [ReadWriteOnce]\n  storageClassName: ""\n  hostPath:\n    path: /simulation/training-disk\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: training-claim\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: ""\n  resources:\n    requests:\n      storage: 1Gi\n';

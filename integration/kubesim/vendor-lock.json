@@ -1,5 +1,5 @@
 {
-  "commit": "190e7b75c6200ee7209ed7d965710d8b37f8d56c",
+  "commit": "c08cfcf4de3cfb88d4f16b7960fc8866875f17ad",
   "files": [
     {
       "path": "packages/contracts/index.d.ts",
@@ -15,11 +15,11 @@
     },
     {
       "path": "packages/core/lifecycle.ts",
-      "sha": "76473ef0e653de85f9888fd47bfe1881caea8c33"
+      "sha": "4fdd45ffdab3ebeab846a596520cfb0784f8451d"
     },
     {
       "path": "packages/core/replicas.ts",
-      "sha": "7bde87f3bb33748b4f52803a4f53859bcda79c74"
+      "sha": "4a3126218d69cdea1446785bf1f82d8eb8b459c0"
     },
     {
       "path": "packages/core/scheduler.ts",
@@ -27,11 +27,11 @@
     },
     {
       "path": "packages/sdk/cli.ts",
-      "sha": "073ee63e80d0901416fc276071b18f1766995572"
+      "sha": "177095ecc7737e233773ba6d9d011d2feab29944"
     },
     {
       "path": "packages/sdk/index.ts",
-      "sha": "93c5f66a3b313a1938065c11f53d42c90d0dd277"
+      "sha": "cfd5cf66f07b60f06ec9f104ad082d778c78ace0"
     },
     {
       "path": "packages/sdk/manifest.ts",
@@ -39,7 +39,7 @@
     },
     {
       "path": "packages/worker/index.ts",
-      "sha": "9d9a1c268fd72dd304a9b37f173b8e8f000b5f18"
+      "sha": "a5733ba697298487f7029aaa9d357b19f376775d"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",

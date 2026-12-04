@@ -14,9 +14,10 @@ try{
  if(mode==='disabled'){check('flag-off legacy route',await visible(page.locator('[data-engine=legacy]'))&&workers===0);await run('kubectl get pods');check('legacy terminal works',await waitText('web'));if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));}
  else {
   check('automatic Worker startup',await visible(page.getByText('KubeSim Worker ready',{exact:true}))&&workers>=1);
+  await page.getByRole('button',{name:'Pause auto time',exact:true}).click();
   await run('kubectl get pods');check('native terminal output',await waitText('NAME')&&await waitText('web'));
   await run('kubectl get pods -A');check('all namespace table',await waitText('NAMESPACE'));
-  await run('kubectl get pods -w');check('unsupported command not faked',await waitText('Unsupported:')&&await waitText('advance virtual time'));
+  await run('kubectl get pods -w');check('native watch started',await visible(page.getByRole('button',{name:'Stop watch (Ctrl+C)',exact:true})));await page.getByRole('button',{name:'Stop watch (Ctrl+C)',exact:true}).click();check('watch stops',await waitText('Watch stopped.'));
   await page.getByRole('button',{name:'Load Service YAML'}).click();await page.getByRole('button',{name:'Check manifest'}).click();
   check('preview does not create service',await visible(page.getByText('Preview only — no resources changed.',{exact:false}))&&await visible(page.getByText('No Services yet.',{exact:false})));
   await page.getByRole('button',{name:'Apply YAML →'}).click();await page.getByRole('button',{name:'Advance time +4s'}).click();
