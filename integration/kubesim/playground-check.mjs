@@ -14,6 +14,22 @@ try{
  if(mode==='disabled'){check('flag-off legacy route',await visible(page.locator('[data-engine=legacy]'))&&workers===0);await run('kubectl get pods');check('legacy terminal works',await waitText('web'));if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));}
  else {
   check('automatic Worker startup',await visible(page.getByText('KubeSim Worker ready',{exact:true}))&&workers>=1);
+  // Observe the actual UI across several background ticks. Background work must not
+  // show the foreground command spinner or disable the controls/editor.
+  const quiet=await page.evaluate(async()=>{
+   const button=Array.from(document.querySelectorAll('button')).find(b=>b.textContent?.trim()==='Get pods');
+   const editor=document.querySelector('.lab-editor .cm-content');
+   if(!button||!editor)throw Error('missing Playground controls');
+   const violations=[];
+   const observer=new MutationObserver(records=>{for(const r of records){
+    if(r.target===button&&r.attributeName==='disabled'&&(button.disabled||r.oldValue!==null))violations.push('button toggled');
+    if(r.target===editor&&r.attributeName==='contenteditable')violations.push('editor toggled');
+    if(r.type==='childList'&&Array.from(r.addedNodes).some(n=>n instanceof Element&&(n.matches('.lab-terminal-wait')||n.querySelector('.lab-terminal-wait'))))violations.push('spinner');
+   }});
+   observer.observe(document.querySelector('.lab-workspace'),{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['disabled','contenteditable']});
+   await new Promise(resolve=>setTimeout(resolve,3200));observer.disconnect();return violations;
+  });
+  check('automatic clock does not flicker foreground controls',quiet.length===0);
   await page.getByRole('button',{name:'Pause auto time',exact:true}).click();
   await run('kubectl get pods');check('native terminal output',await waitText('NAME')&&await waitText('web'));
   await run('kubectl get pods -A');check('all namespace table',await waitText('NAMESPACE'));

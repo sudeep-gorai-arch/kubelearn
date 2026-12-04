@@ -725,3 +725,7 @@ p{color:rgb(var(--muted))}
 .dark .challenge-workspace .challenge-card-description,.dark .challenge-workspace .challenge-category{color:#c8d9db}
 .dark .challenge-workspace .challenge-number,.dark .challenge-workspace .challenge-card-foot{color:#8fe9d7}
 .dark .challenge-workspace .lab-panel button:not(.sim-pod):not(.lab-coral):not(.lab-help-button):not(.challenge-card):not(.challenge-resource-button):not(.primary):not(.outline-button){color:#f4ede4}
+
+/* Keep the terminal gutter and empty node area stable during background reconciliation. */
+.lab-workspace[data-engine=kubesim] .sim-output{scrollbar-gutter:stable;overscroll-behavior:contain}
+.lab-workspace[data-engine=kubesim] .sim-node .sim-pods{min-height:52px;align-items:center}
