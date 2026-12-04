@@ -10,11 +10,10 @@ const log=page.getByRole('log');const waitText=async(t)=>{await log.getByText(t,
 const run=async(command)=>{await page.getByRole('textbox',{name:'kubectl command',exact:true}).fill(command);await page.getByRole('button',{name:'Run ↵',exact:true}).click();await page.getByRole('button',{name:'Get pods',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait')&&!(document.querySelector('button[type=submit]')?.textContent==='Run ↵'&&document.querySelector('input[aria-label="kubectl command"]')?.value));};
 try{
  await page.goto('http://127.0.0.1:3000/playground',{waitUntil:'networkidle',timeout:60000});
- check('legacy default',await visible(page.locator('[data-engine=legacy]'))&&workers===0);
- const choose=page.getByRole('button',{name:'Start KubeSim session (reset)'});
- if(mode==='disabled'){check('flag hides experimental selector',await choose.count()===0);await run('kubectl get pods');check('legacy terminal works',await waitText('web'));if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));}
+ check('engine chooser absent',await page.getByRole('button',{name:/Start (legacy|KubeSim) session/}).count()===0);
+ if(mode==='disabled'){check('flag-off legacy route',await visible(page.locator('[data-engine=legacy]'))&&workers===0);await run('kubectl get pods');check('legacy terminal works',await waitText('web'));if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));}
  else {
-  await choose.click();check('real route Worker ready',await visible(page.getByText('KubeSim Worker ready',{exact:true}))&&workers>=1);
+  check('automatic Worker startup',await visible(page.getByText('KubeSim Worker ready',{exact:true}))&&workers>=1);
   await run('kubectl get pods');check('native terminal output',await waitText('NAME')&&await waitText('web'));
   await run('kubectl get pods -A');check('unsupported command not faked',await waitText('Unsupported:')&&await waitText('Use kubectl get RESOURCE'));
   await page.getByRole('button',{name:'Load Service YAML'}).click();await page.getByRole('button',{name:'Check manifest'}).click();
@@ -35,9 +34,11 @@ try{
   console.log('PHASE63_POD_IDENTITY '+JSON.stringify({engine,profile,beforeIds,deleted:old,afterIds}));
   check('deleted Pod replaced',afterIds.length===3&&new Set(afterIds).size===3&&!afterIds.includes(old)&&beforeIds.filter(id=>id!==old).every(id=>afterIds.includes(id))&&afterIds.filter(id=>!beforeIds.includes(id)).length===1&&await selector.inputValue()==='');
   check('no legacy websocket in Worker session',sockets.length===0);
-  await page.getByRole('button',{name:'Start legacy session (reset)'}).click();check('explicit fresh legacy fallback',await visible(page.locator('[data-engine=legacy]'))&&await visible(page.getByText('1 desired',{exact:true})));
-  await choose.click();await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();check('fresh Worker after switch',await visible(page.getByText('No Services yet.',{exact:false})));
-  await page.getByRole('button',{name:'Reset cluster'}).click();await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();check('reset opens new Worker',workers>=4);
+  const previousWorkers=workers;
+  await page.getByRole('button',{name:'Reset cluster'}).click();
+  await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();
+  check('reset opens a new Worker',workers>previousWorkers);
+  check('fresh cluster after reset',await visible(page.getByText('No Services yet.',{exact:false})));
   check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));
  }
