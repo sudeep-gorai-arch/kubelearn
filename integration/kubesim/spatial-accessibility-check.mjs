@@ -8,7 +8,7 @@ try {
  await page.addInitScript(()=>localStorage.setItem('kubelearn.playground.tour.v1','seen'));
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('http://127.0.0.1:3000/playground');
- await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();
+ await page.locator('[data-engine="kubesim"][data-worker-ready="true"]').waitFor();
  await page.getByRole('button',{name:'Pause auto time',exact:true}).click();
  const log=page.getByRole('log',{name:'Terminal output',exact:true});
  const input=page.getByRole('textbox',{name:'kubectl command',exact:true});

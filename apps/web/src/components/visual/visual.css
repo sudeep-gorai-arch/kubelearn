@@ -449,3 +449,9 @@
 .vis-theory .section-kicker {
   text-transform: uppercase;
 }
+
+/* Original lesson graph, upgraded hardware only. The SVG assets have their own base. */
+.vis-model-active{fill:none;stroke-width:2.2;opacity:.9;stroke-dasharray:4 3}
+.vis-engine-evidence{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.vis-engine-evidence>summary{cursor:pointer;font-size:.88rem;font-weight:650}
+.vis-engine-evidence[open]>summary{margin-bottom:12px}

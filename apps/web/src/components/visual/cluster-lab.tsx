@@ -73,6 +73,7 @@ export function ClusterLab() {
   const nodes = rows.map((r) => ({
     label: r.name,
     shape: shape[r.kind] ?? 'control',
+    resourceKind: r.kind,
   }));
   // Resource names can coincide across kinds. Keep their kind visible in the diagram.
   nodes.forEach((n, i) => {

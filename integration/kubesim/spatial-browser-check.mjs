@@ -8,7 +8,7 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>localStorage.setItem('kubelearn.playground.tour.v1','seen'));
  await page.goto('http://127.0.0.1:3000/playground');
- await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();
+ await page.locator('[data-engine="kubesim"][data-worker-ready="true"]').waitFor();
  await page.getByRole('button',{name:'Pause auto time',exact:true}).click();
  const scene=page.locator('[data-spatial-scene]');await scene.waitFor();
  const ids=()=>scene.locator('[data-spatial-uid]').evaluateAll(els=>els.map(e=>e.getAttribute('data-spatial-uid')).sort());
@@ -74,7 +74,7 @@ try {
  assert.deepEqual(await placements(),idle);assert.equal(quiet,0,'Settled spatial scene changed during automatic time');
  assert(await scene.locator('button,summary').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&!e.disabled).every(e=>e.getBoundingClientRect().height>=23.5)));
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
- await button('Reset cluster').click();await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();await scene.waitFor();
+ await button('Reset cluster').click();await page.locator('[data-engine="kubesim"][data-worker-ready="true"]').waitFor();await scene.waitFor();
  await scene.getByText('No active Services.',{exact:false}).waitFor();
  assert(await button('Spatial').getAttribute('aria-pressed')==='true');
  assert.deepEqual(errors,[]);

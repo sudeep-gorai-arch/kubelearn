@@ -5,7 +5,7 @@ const [engine='chromium',profile='desktop']=process.argv.slice(2),browser=await 
 try{
  const page=await browser.newPage({viewport:profile==='mobile'?{width:375,height:812}:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>localStorage.setItem('kubelearn.playground.tour.v1','seen'));
- await page.goto('http://127.0.0.1:3000/playground');await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:3000/playground');await page.locator('[data-engine="kubesim"][data-worker-ready="true"]').waitFor();
  const button=n=>page.getByRole('button',{name:n,exact:true});await button('Pause auto time').click();
  const run=async cmd=>{await page.getByRole('textbox',{name:'kubectl command',exact:true}).fill(cmd);await button('Run ↵').click();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait')&&!document.querySelector('input[aria-label="kubectl command"]').value)};
  const tick=async()=>{await button('Advance time +4s').click();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait'))};

@@ -19,6 +19,8 @@ export class WorkerProvider {
  execute(command:string,id?:string,stdin?:string){return this.#call<CommandResult>('execute',[command,id,stdin])}
  async startWatch(id:string,command:string,notify:(event:WatchEvent)=>void){if(this.#watches.has(id)||this.#watches.size>=8)throw Error('Invalid watch ID');this.#watches.set(id,notify);try{const result=await this.#call<WatchStart>('watchStart',[id,command]);if(!result.ok)this.#watches.delete(id);return result}catch(e){this.#watches.delete(id);throw e}}
  async stopWatch(id:string){await this.#call('watchStop',[id]);this.#watches.delete(id)}
+ resolveDNS(query:import('./vendor/packages/contracts/index.js').DNSQuery){return this.#call<import('./vendor/packages/contracts/index.js').DNSResult>('resolveDNS',[query])}
+ connect(request:import('./vendor/packages/contracts/index.js').VirtualRequest){return this.#call<import('./vendor/packages/contracts/index.js').VirtualConnectionResult>('connect',[request])}
  inspect(){return this.#call<Resource[]>('inspect')}
  requestIngress(request:import('./vendor/packages/contracts/index.js').IngressRequest){return this.#call<import('./vendor/packages/contracts/index.js').IngressResult>('requestIngress',[request])}
  advanceTime(ms:number){return this.#call<void>('advanceTime',[ms])}

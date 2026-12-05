@@ -1,138 +1,10 @@
 import { useId, useState, useRef } from 'react';
-import type { DiagramNode, SceneEvent, Shape } from './scenes';
+import type { DiagramNode, SceneEvent } from './scenes';
 
-const palette = {
-  node: ['#b9d3e5', '#527394', '#344c6c'],
-  pod: ['#99dac7', '#3d8c76', '#285b51'],
-  container: ['#f6cb89', '#bd8b44', '#795625'],
-  terminal: ['#f4c398', '#c57955', '#84503d'],
-  store: ['#a5d7d2', '#398b8a', '#286569'],
-  control: ['#bfd4dc', '#577f92', '#36596c'],
-  workload: ['#9cdbbf', '#469b83', '#306b62'],
-  gateway: ['#f1ae95', '#bc6954', '#874c41'],
-};
+import { modelAsset, modelAssetUrl } from './model-art';
 
-function Hardware({ shape }: { shape: Shape }) {
-  const [top, left, right] = palette[shape];
-  if (shape === 'node')
-    return (
-      <g>
-        <path d="m-35-14 33-16 36 17-32 16Z" fill={top} />
-        <path d="m-35-14 37 17v27l-37-17Z" fill={left} />
-        <path d="m2 3 32-16v27L2 30Z" fill={right} />
-        {[0, 7, 14].map((y) => (
-          <path
-            key={y}
-            d={`m-29 ${y - 6} 22 10`}
-            stroke={top}
-            strokeWidth="2"
-          />
-        ))}
-      </g>
-    );
-  if (shape === 'pod')
-    return (
-      <g>
-        <path
-          d="m-26-12 25-13 28 13v24L0 27-26 13Z"
-          fill={left}
-          stroke={right}
-        />
-        <path d="m-26-12 25 13 28-13-27-13Z" fill={top} />
-        <path d="m0 1 27-13v24L0 27Z" fill={right} />
-        <path d="m-15-12 14-7 15 7-15 7Z" fill={left} />
-      </g>
-    );
-  if (shape === 'container')
-    return (
-      <g>
-        <path d="m-30-10 18-10 42 18-18 10Z" fill={top} />
-        <path d="m-30-10 42 18v15l-42-18Z" fill={left} />
-        <path d="m12 8 18-10v16L12 23Z" fill={right} />
-        {[-22, -13, -4, 5].map((x, i) => (
-          <path
-            key={x}
-            d={`M${x} ${i * 4 - 4}v9`}
-            stroke={right}
-            strokeWidth="2"
-          />
-        ))}
-      </g>
-    );
-  if (shape === 'store')
-    return (
-      <g>
-        {[-2, -11, -20].map((y) => (
-          <g key={y} transform={`translate(0 ${y})`}>
-            <path
-              d="M-26 -4a26 10 0 0 0 52 0v8a26 10 0 0 1-52 0Z"
-              fill={left}
-            />
-            <ellipse cy="-4" rx="26" ry="10" fill={top} stroke={right} />
-          </g>
-        ))}
-      </g>
-    );
-  if (shape === 'terminal')
-    return (
-      <g strokeLinejoin="round">
-        <path d="m-29 6 34 15 25-13-34-15Z" fill={top} stroke={right} />
-        <path
-          d="m-22 1 32 14v-28l-32-14Z"
-          fill={right}
-          stroke={left}
-          strokeWidth="3"
-        />
-        <path
-          d="m-16-15 4 5-4 1m8 1 9 4"
-          fill="none"
-          stroke={top}
-          strokeWidth="2"
-        />
-      </g>
-    );
-  const height = shape === 'control' ? 13 : 20;
-  const box = (y: number, w: number) => (
-    <g transform={`translate(0 ${y})`}>
-      <path
-        d={`M0 ${-w / 2}l${w} ${w / 2}L0 ${w / 2}l${-w} ${-w / 2}Z`}
-        fill={top}
-      />
-      <path d={`M${-w} 0 0 ${w / 2}v${height}l${-w} ${-w / 2}Z`} fill={left} />
-      <path
-        d={`M0 ${w / 2} ${w} 0v${height}L0 ${w / 2 + height}Z`}
-        fill={right}
-      />
-      <path
-        d={`m${w - 12} 11 7 -3`}
-        stroke={top}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-    </g>
-  );
-  return (
-    <g>
-      {box(-14, 29)}
-      {shape === 'control' && box(-30, 25)}
-      {shape === 'gateway' && (
-        <path
-          d="m-15-14 15-7 15 7m-7-1 7 1-2-5m-13 8-6-3"
-          fill="none"
-          stroke={right}
-          strokeWidth="2.5"
-        />
-      )}
-      {shape === 'workload' && (
-        <path
-          d="m-12-14 12-5 11 5-11 5Z"
-          fill="none"
-          stroke={right}
-          strokeWidth="2"
-        />
-      )}
-    </g>
-  );
+function Hardware({ node }: { node: DiagramNode }) {
+  return <image href={modelAssetUrl(node)} data-model-asset={modelAsset(node)} x={-52} y={-51} width={104} height={90} preserveAspectRatio="xMidYMax meet" aria-hidden="true" />;
 }
 
 type Props = {
@@ -178,11 +50,11 @@ export function Diagram({
     moved = useRef(false);
   const cols = nodes.length < 5 ? 2 : 3,
     width = cols * 157 + 10,
-    height = 94 + Math.ceil(nodes.length / cols) * 108;
+    height = 94 + Math.ceil(nodes.length / cols) * 128;
   function point(i: number) {
     const row = Math.floor(i / cols),
       c = row % 2 ? cols - 1 - (i % cols) : i % cols;
-    return [82 + c * 157, 75 + row * 108 + (c % 2) * 26];
+    return [82 + c * 157, 75 + row * 128 + (c % 2) * 26];
   }
   const vw = width / zoom,
     vh = height / zoom;
@@ -363,28 +235,20 @@ export function Diagram({
               <rect
                 className="vis-hit"
                 x="-67"
-                y="-49"
+                y="-55"
                 width="134"
-                height="117"
+                height="128"
                 rx="12"
                 fill="transparent"
               />
-              <path
-                d="M-45 4 0-17 45 4 0 25Z"
-                className={'vis-base' + (on ? ' active' : '')}
-                style={on ? { stroke: color } : undefined}
-              />
-              <path
-                d="m-45 4 45 21 45-21v4L0 30-45 8Z"
-                className="vis-base-edge"
-              />
-              <g transform={`translate(0 -4) scale(${reveal})`}>
-                <Hardware shape={n.shape} />
+              {on && <ellipse cx="0" cy="31" rx="46" ry="11" className="vis-model-active" style={{stroke:color}} />}
+              <g transform={`translate(0 ${39*(1-reveal)}) scale(${reveal})`}>
+                <Hardware node={n} />
               </g>
-              <text y="45" textAnchor="middle" className="vis-node-label">
+              <text y="53" textAnchor="middle" className="vis-node-label">
                 {n.label}
               </text>
-              <text y="61" textAnchor="middle" className="vis-node-status">
+              <text y="69" textAnchor="middle" className="vis-node-status">
                 {states[i] ?? '·'}
               </text>
             </g>

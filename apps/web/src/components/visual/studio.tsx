@@ -4,8 +4,15 @@ import { useReducedMotion } from 'framer-motion';
 import { Diagram } from './diagram';
 import { scenes } from './scenes';
 import { sequenceFor } from './sequence';
+import { EngineWalkthrough } from './engine-walkthrough';
+import { hasEngineWalkthrough } from '../../../../../integration/kubesim/walkthrough';
 import { ConceptLab } from '../concept-lab';
 import { ClusterLab } from './cluster-lab';
+import dynamic from 'next/dynamic';
+const EnginePlayground = dynamic(() => import('../playground').then(m => m.Playground), {
+  loading: () => <p role="status">Loading KubeSim workspace…</p>,
+});
+const engineSandboxAvailable = process.env.NEXT_PUBLIC_KUBESIM_PLAYGROUND === 'true';
 import { useMemo } from 'react';
 import './visual.css';
 
@@ -32,6 +39,7 @@ export default function Studio({
     'walkthrough',
   );
   const [independent, setIndependent] = useState(false);
+  const [conceptSandbox, setConceptSandbox] = useState(false);
   const [visited, setVisited] = useState({ practice: false, sandbox: false });
   const [time, setTime] = useState(() => memory?.get(slot) ?? 0),
     [playing, setPlaying] = useState(false),
@@ -47,6 +55,8 @@ export default function Studio({
     index = Math.min(sequence.length - 1, Math.floor(time / frameMs));
   const event = sequence[index].event,
     chapter = sequence[index].chapter.step;
+  const fullLength = scene.chapters.reduce((n, chapter) => n + chapter.length, 0);
+  const engineFrame = sequence[index].frameIndex;
   const states: Record<number, string> = {};
   sequence.slice(0, index + 1).forEach((s) => {
     states[s.event.node] = s.event.status;
@@ -243,6 +253,7 @@ export default function Studio({
             key={String(independent)}
             visual
             practiceOnly
+            active={tab === 'practice'}
             quizId=""
             onPass={() => {}}
             step={{
@@ -254,7 +265,15 @@ export default function Studio({
           />
         </div>
       )}
-      <div hidden={tab !== 'sandbox'}>{visited.sandbox && <ClusterLab />}</div>
+      <div hidden={tab !== 'sandbox'}>
+        {visited.sandbox && <>
+          {engineSandboxAvailable && <button type="button" aria-pressed={conceptSandbox} onClick={() => setConceptSandbox(v => !v)}>
+            {conceptSandbox ? 'Open KubeSim cluster' : 'Explore focused concept controls'}
+          </button>}
+          {engineSandboxAvailable && <div hidden={conceptSandbox}><EnginePlayground standalone learningSandbox visible={tab === 'sandbox' && !conceptSandbox}/></div>}
+          {(!engineSandboxAvailable || conceptSandbox) && <ClusterLab />}
+        </>}
+      </div>
       <div hidden={tab !== 'walkthrough'}>
         <div className="vis-spread">
           <div className="vis-stage">
@@ -375,6 +394,15 @@ export default function Studio({
             </select>
           </label>
         </div>
+        {tab === 'walkthrough' && lessonId === 'stateful-daemon' && (
+          <p role="note">Concept illustration: StatefulSet and DaemonSet controllers are not supported by the pinned KubeSim engine. No live controller execution is claimed.</p>
+        )}
+        {tab === 'walkthrough' && lessonId === 'operators-gitops' && (
+          <p role="note">Concept illustration: CRDs, custom controllers and GitOps synchronization are not supported by the pinned KubeSim engine. No live operator execution is claimed.</p>
+        )}
+        {hasEngineWalkthrough(lessonId) && engineFrame >= 0 && (
+          <details className="vis-engine-evidence"><summary>Inspect simulated cluster state</summary><EngineWalkthrough key={lessonId} lessonId={lessonId} frameIndex={engineFrame} sequenceLength={fullLength} visible={tab === 'walkthrough'}/></details>
+        )}
       </div>
       <dialog
         ref={dialog}
@@ -399,8 +427,8 @@ export default function Studio({
             Select a component to pause and inspect its role.
           </p>
           <p>
-            Try the module objective or select a resource in Cluster sandbox to
-            change its state. Complete the lesson’s quizzes and practicals to
+            Try the module objective or run commands in the KubeSim cluster sandbox.
+            Focused concept controls remain available for concepts outside the engine. Complete the lesson’s quizzes and practicals to
             earn its XP once across both modes.
           </p>
           <div className="lab-help-actions">

@@ -10,9 +10,9 @@ const check=(name,ok)=>{if(!ok)throw Error(name);checks.push(name);console.log('
 const see=async l=>{await l.waitFor({state:'visible',timeout:30000});return true};
 const panel=()=>page.getByRole('region',{name:'KubeSim exercise',exact:true});
 const scans=[];
-// Axe cannot resolve the translucent selected card. Sample its rendered background.
+// Sample the active incident's score on its rendered background.
 async function selectedStarContrast(){
- const stars=page.locator('.challenge-card[aria-pressed="true"] .challenge-stars');
+ const stars=page.locator('.challenge-brief .challenge-attempt .challenge-stars');
  const color=await stars.evaluate(el=>getComputedStyle(el).color);
  const pixels=await stars.screenshot({style:'.challenge-stars { -webkit-text-fill-color: transparent !important; }'});
  return page.evaluate(async({png,color})=>{
@@ -79,7 +79,7 @@ try{
  await next.click();await see(page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}));check('existing concept demo retained',true);
  await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));check('optional demo Worker companion',true);
  await page.goto('http://127.0.0.1:3000/challenges',{waitUntil:'networkidle'});
- await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
+ await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.waitForURL('**/challenges/replicas');await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));
  await command('kubectl scale deployment/web --replicas=1');await see(panel().getByText('Objective observed; verify to complete',{exact:true}));const score=await verify();
  check('actual challenge server-calculated score',score.score?.challengeId==='replicas'&&score.score?.stars===3&&score.score?.commands===1);
  if(staging==='postgres'){const editor=page.getByRole('textbox',{name:'manifest.yaml',exact:true});check('legacy YAML editor has accessible visible label',await editor.count()===1&&await editor.isVisible());}
@@ -93,7 +93,7 @@ try{
  }
  const profileResult=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');const data=await profileResult.json();
  check('score readback from local authenticated API',profileResult.ok()&&data.challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));
- if(staging==='postgres'){await page.reload({waitUntil:'networkidle'});const persisted=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');check('score survives real route reload',persisted.ok()&&(await persisted.json()).challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));await page.locator('.challenge-card').filter({hasText:'No replicas'}).click();await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));}
+ if(staging==='postgres'){await page.reload({waitUntil:'networkidle'});const persisted=await ctx.request.get('http://127.0.0.1:3000/api/kubelearn/me');check('score survives real route reload',persisted.ok()&&(await persisted.json()).challengeScores?.some(s=>s.challengeId==='replicas'&&s.stars===3));await page.waitForURL('**/challenges/replicas');await page.getByRole('button',{name:'Try experimental KubeSim exercise',exact:true}).click();await see(panel().getByText('Engine ready',{exact:true}));}
  await page.getByRole('button',{name:'Return to existing exercise (reset)',exact:true}).click();check('legacy challenge retained',await see(page.getByRole('heading',{name:'kubectl console',exact:true})));
  check('actual Worker sessions',workers>=4);check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));check('no page errors',errors.length===0);
  if(staging==='postgres'&&process.env.KUBESIM_AXE_SCRIPT){check('four full-route WCAG axe scans completed',scans.length===4&&scans.every(s=>s.passes>0));check('no serious or critical automated accessibility violations',scans.every(s=>s.violations.every(v=>!['serious','critical'].includes(v.impact))))}

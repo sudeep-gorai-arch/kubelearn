@@ -38,3 +38,16 @@ it('evicts a failed worker and recreates managed Pods on a healthy worker', () =
   expect(replacement.status).toBe('Running');
   expect(execute(recovered, 'kubectl get pods').ok).toBe(true);
 });
+
+import { modelAsset,modelAssetUrl } from '../src/components/visual/model-art';
+import { labModels } from '@kube/shared';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+it('uses a real spatial asset for every walkthrough and concept-lab model',()=>{
+ const all=Object.entries(scenes).flatMap(([id,s])=>[...s.nodes,...labModels[id].flow.map((label,i)=>({label,shape:s.nodes[i].shape}))]);
+ expect(Object.keys(scenes)).toHaveLength(28);
+ for(const node of all){const url=modelAssetUrl(node);expect(url).toMatch(/^\/spatial\/.+\.svg$/);expect(existsSync(resolve(process.cwd(),'apps/web/public',url.slice(1)))).toBe(true);}
+ expect(scenes.containers.nodes.map(modelAsset)).toEqual(['learning/terminal','learning/store','learning/container','learning/controller','rack','learning/container']);
+ expect(modelAsset({label:'arbitrary-name',shape:'gateway',resourceKind:'Service'})).toBe('service');
+ expect(modelAsset({label:'arbitrary-name',shape:'store',resourceKind:'PersistentVolumeClaim'})).toBe('claim');
+});

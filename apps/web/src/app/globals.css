@@ -732,3 +732,117 @@ p{color:rgb(var(--muted))}
 
 /* Phase 7.8: restore the approved wider scene/terminal composition, standalone Spatial only. */
 @media(min-width:1051px){.lab-standalone .lab-main-grid[data-topology-mode="spatial"]{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}}
+
+/* Homepage rhythm: one gap for the header offset, every section and the footer offset. */
+.shell.home{--home-section-gap:clamp(20px,2.8vw,38px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--home-section-gap);padding-block:var(--home-section-gap)}
+.shell.home>.home-features{padding-block:0}
+.shell.home>.home-lab,.shell.home>.home-review{margin:0}
+.home-lab-copy{display:flex;flex-direction:column;align-items:flex-start;gap:18px;min-width:0}
+.home-lab-description{display:grid;gap:8px}
+.home-lab-description p{margin:0;max-width:540px;line-height:1.7}
+.home-lab-copy>.inline-cta{margin-top:4px}
+.account-links{flex-direction:column;align-items:center;gap:12px;text-align:center}
+.footer-link-row{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;max-width:100%}
+.footer-credit{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.footer-credit:hover{text-decoration:underline;text-underline-offset:4px}
+.footer-credit span{font-size:.85em;flex:none}
+@media(max-width:600px){.shell.home{--home-section-gap:16px}.home-lab-copy{gap:14px}.home-lab-description{gap:6px}}
+
+/* Dismissible guest banner; keep sign-in and close adjacent, including narrow screens. */
+.guest-banner-actions{display:flex;align-items:center;gap:12px;margin-left:auto;max-width:100%}
+.guest-banner-actions a{min-width:0;overflow-wrap:anywhere}
+.guest-banner-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:9px;border:1px solid transparent;background:transparent;color:rgb(var(--ink));font-size:1.4rem;font-weight:500;line-height:1}
+.guest-banner-close:hover{background:rgb(var(--panel));border-color:var(--line)}
+.guest-banner:has(.guest-banner-close){padding-block:6px}
+@media(pointer:coarse){.guest-banner-close{width:44px;height:44px;flex-basis:44px}}
+@media(max-width:600px){.guest-banner-actions{gap:8px}.guest-banner-close{width:44px;height:44px;flex-basis:44px}}
+
+/* Compact internal page headings: preserve the category label and functional actions. */
+.compact-page-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;padding:clamp(18px,2.5vw,32px)}
+.compact-page-header .page-title-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;align-items:flex-start;gap:8px}
+.compact-page-header .page-title-copy h1{margin:0;overflow-wrap:anywhere}
+.compact-page-header .page-title-copy .section-kicker{margin:0!important}
+.compact-page-header .lab-header-actions{align-items:center}
+.review-page .compact-page-header .primary{margin-top:0}
+@media(max-width:600px){.compact-page-header{gap:14px;padding:18px}.compact-page-header .page-title-copy{flex-basis:100%}}
+
+/* Keep the simplified login subtitle close to its heading. */
+.auth-card .auth-intro{margin:0;line-height:1.6;text-align:center}
+
+/* Reuse the homepage illustration in the existing login artwork panel. */
+.auth-hero-art{width:100%;min-width:0;margin-top:16px;flex:none}
+.auth-hero-art .hero-art{max-width:470px}
+@media(max-width:900px){.auth-hero-art .hero-art{max-width:330px}}
+@media(max-width:420px){.auth-hero-art{margin-top:10px}.auth-hero-art .orbit-tile{gap:5px;padding:5px 7px;font-size:.48rem}.auth-hero-art .orbit-tile i{width:6px;height:6px}}
+
+/* Signed-out Profile and Login: occupy the actual remaining viewport between
+   the existing navigation and footer, rather than adding 70vh plus padding. */
+body:has(#page-content>.auth-guest) #page-content{display:flex;flex:1 0 auto;min-width:0}
+body:has(#page-content>.auth-guest)>.site-nav,body:has(#page-content>.auth-guest)>.account-links{flex-shrink:0}
+.shell.auth-guest{flex:1 1 auto;min-height:0;align-items:stretch;gap:clamp(12px,1.4vw,20px);padding-block:clamp(12px,2vh,22px)}
+.auth-guest .auth-card,.auth-guest .auth-art{min-width:0;min-height:0;padding:clamp(18px,3vh,36px)}
+.auth-guest .auth-card h1{font-size:clamp(2rem,min(4vw,6.2vh),4rem);margin:10px 0}
+.auth-guest .auth-mark{width:clamp(52px,9vh,80px);height:clamp(52px,9vh,80px);font-size:clamp(2.2rem,5.8vh,3.4rem);margin-bottom:14px;border-radius:20px;flex:none}
+.auth-guest .auth-card .section-kicker,.auth-guest .auth-art .section-kicker{margin-bottom:8px!important}
+.auth-guest .google-signin{margin:16px 0;gap:10px}
+.auth-guest .auth-note{margin:6px 0}
+.auth-guest .auth-art h2{font-size:clamp(2rem,min(4.5vw,5.7vh),4.5rem);margin:4px 0 6px}
+.auth-guest .auth-art p{margin:0;line-height:1.5}
+.auth-guest .auth-hero-art{margin-top:12px}
+.auth-guest .auth-hero-art .hero-art{max-width:clamp(200px,calc(100dvh - 465px),440px)}
+/* Keep short and narrow viewports readable: normal page scroll is allowed
+   when all content cannot fit, including authentication errors or browser zoom. */
+@media(max-width:900px){
+ .shell.auth-guest{grid-template-columns:minmax(0,1fr);align-content:start}
+ .auth-guest .auth-card{padding:22px 16px}
+ .auth-guest .auth-card h1{font-size:clamp(2rem,5vw,3rem);max-width:16ch}
+ .auth-guest .auth-art{padding:16px}
+ .auth-guest .auth-art h2{font-size:clamp(1.65rem,4vw,2.5rem);max-width:none}
+ .auth-guest .auth-art p{font-size:.85rem}
+ .auth-guest .auth-hero-art .hero-art{max-width:220px}
+ .auth-guest .auth-mark{width:52px;height:52px;font-size:2.2rem;margin-bottom:10px}
+}
+
+/* First fold: header + equal breathing room + hero = one viewport.
+   Use a minimum, not a fixed height, so content stays accessible at high zoom. */
+.shell.home{--home-nav-height:72px}
+.shell.home>.home-hero{min-height:max(0px,calc(100dvh - var(--home-nav-height) - 2 * var(--home-section-gap)))}
+@media(min-width:761px){.shell.home>.home-hero{padding-block:clamp(24px,min(5vw,7dvh),72px)}}
+@media(max-width:900px){.shell.home{--home-nav-height:120px}}
+@media(max-width:760px){.shell.home>.home-hero{align-content:center}}
+
+/* Two compact native dropdowns replace the challenge filter button rows. */
+.lab-workspace .challenge-catalog>.lab-panel-head{align-items:center;gap:16px 24px}
+.challenge-catalog>.lab-panel-head>div:first-child{flex:1 1 360px;min-width:0}
+.challenge-filter-toolbar{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto;max-width:100%;min-width:0}
+.challenge-filter-controls{display:grid;grid-template-columns:20px minmax(0,150px) minmax(0,200px);align-items:center;gap:9px;max-width:100%}
+.challenge-filter-icon{color:rgb(var(--muted));flex:none}
+.lab-workspace .challenge-filter-controls select{width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgb(var(--panel));color:rgb(var(--ink));font-size:.82rem;font-weight:600;cursor:pointer}
+.lab-workspace .challenge-filter-controls select:hover{border-color:var(--teal)}
+.lab-workspace .challenge-filter-controls select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:600px){.challenge-filter-toolbar{width:100%}.challenge-filter-controls{width:100%;grid-template-columns:18px minmax(0,1fr) minmax(0,1.35fr);gap:6px}.challenge-filter-icon{width:18px;height:18px}.lab-workspace .challenge-filter-controls select{min-height:44px;font-size:.75rem;padding:8px 5px}.challenge-catalog>.lab-panel-head>div:first-child{flex-basis:100%}}
+
+/* Catalog links keep the original challenge-card styling; incident routes have their own workspace. */
+.challenge-card{text-decoration:none}
+.challenge-catalog-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:0 4px;font-size:.82rem;color:rgb(var(--muted))}
+.challenge-catalog-summary>span:nth-child(2),.challenge-catalog-summary>span:nth-child(3){font-weight:650;color:rgb(var(--ink))}
+.challenge-next-link{display:inline-flex;align-items:center;text-decoration:none}
+
+/* Free-practice Playground: keep cluster and terminal prominent, reveal tools on demand. */
+.lab-compact .lab-metrics{gap:10px}
+.lab-compact .lab-metric{padding:10px 14px;gap:10px;align-items:center}
+.lab-compact .lab-metric strong{font-size:clamp(1.15rem,2vw,1.6rem);line-height:1.2}
+.lab-compact .lab-metric-icon{width:34px;height:34px;flex:none}
+.lab-compact .lab-metric small{font-size:.68rem}
+.lab-compact .lab-disclosure-heading,.lab-compact .lab-disclosure-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lab-compact .lab-disclosure-heading h3{margin:0}
+.lab-compact .lab-disclosure-heading{margin-bottom:8px}
+.lab-compact .lab-panel[data-collapsed=true]{padding:14px 18px}
+.lab-compact .lab-panel[data-collapsed=true]>.lab-panel-head{margin:0;align-items:center}
+.lab-compact .lab-panel[data-collapsed=true]>.lab-panel-head .lab-kicker{display:none}
+.lab-compact .lab-panel[data-collapsed=true]>.lab-panel-head h2{font-size:1rem;margin:0}
+.lab-compact .lab-disclosure-button{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;font-size:.78rem;white-space:nowrap}
+.lab-compact .lab-disclosure-button span{font-size:1.05rem;font-weight:750;line-height:1}
+.lab-compact .lab-disclosure-button:hover{border-color:var(--teal)}
+.lab-compact .lab-inspector [hidden],.lab-compact .lab-command-library [hidden],.lab-compact .lab-relationships [hidden],.lab-compact .lab-editor [hidden]{display:none!important}
+@media(max-width:600px){.lab-compact .lab-panel[data-collapsed=true]{padding:12px}.lab-compact .lab-metric{padding:8px;gap:6px}.lab-compact .lab-metric-icon{width:28px;height:28px}.lab-compact .lab-disclosure-button{min-height:44px}.lab-compact .lab-disclosure-actions{justify-content:flex-end}}

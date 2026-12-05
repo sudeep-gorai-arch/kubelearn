@@ -8,7 +8,7 @@ export type Shape =
   | 'pod'
   | 'container'
   | 'node';
-export type DiagramNode = { label: string; shape: Shape };
+export type DiagramNode = { label: string; shape: Shape; resourceKind?: string };
 export type SceneEvent = {
   node: number;
   source: number | null;
