@@ -17,6 +17,7 @@ try{
   // Observe the actual UI across several background ticks. Background work must not
   // show the foreground command spinner or disable the controls/editor.
   check('exact Playground welcome message',await visible(log.getByText('Welcome to KubeLearn Playground!!',{exact:true})));
+  await page.getByRole('button',{name:'List',exact:true}).click();
   const quiet=await page.evaluate(async()=>{
    const button=Array.from(document.querySelectorAll('button')).find(b=>b.textContent?.trim()==='Get pods');
    const editor=document.querySelector('.lab-editor .cm-content');
@@ -57,6 +58,7 @@ try{
   await page.getByRole('button',{name:'Reset cluster'}).click();
   await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();
   check('reset opens a new Worker',workers>previousWorkers);
+  await page.getByRole('button',{name:'List',exact:true}).click();
   check('fresh cluster after reset',await visible(page.getByText('No Services yet.',{exact:false})));
   check('responsive width',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   if(errors.length)throw Error(errors.join('; '));console.log('PHASE63_PLAYGROUND '+JSON.stringify({engine,profile,mode,checks,workers,errors,sockets,pass:true}));
