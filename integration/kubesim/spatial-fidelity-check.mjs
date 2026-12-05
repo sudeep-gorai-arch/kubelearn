@@ -1,0 +1,24 @@
+// Real Worker visual fidelity regression; local build only. Run after existing spatial-browser-check.mjs.
+import assert from 'node:assert/strict';
+import {chromium,firefox,webkit} from './browser-tools/node_modules/playwright/index.mjs';
+const [engine='chromium',profile='desktop']=process.argv.slice(2),browser=await ({chromium,firefox,webkit}[engine]).launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:profile==='mobile'?{width:375,height:812}:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.addInitScript(()=>localStorage.setItem('kubelearn.playground.tour.v1','seen'));
+ await page.goto('http://127.0.0.1:3000/playground');await page.getByText('KubeSim Worker ready',{exact:true}).waitFor();
+ const button=n=>page.getByRole('button',{name:n,exact:true});await button('Pause auto time').click();
+ const run=async cmd=>{await page.getByRole('textbox',{name:'kubectl command',exact:true}).fill(cmd);await button('Run ↵').click();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait')&&!document.querySelector('input[aria-label="kubectl command"]').value)};
+ const tick=async()=>{await button('Advance time +4s').click();await page.waitForFunction(()=>!document.querySelector('.lab-terminal-wait'))};
+ const scene=page.locator('[data-iso-canvas]');await scene.waitFor();
+ const geometry=async n=>{await page.waitForFunction(n=>document.querySelectorAll('[data-iso-canvas] [data-spatial-uid]').length===n,n);await page.waitForFunction(()=>[...document.querySelectorAll('[data-iso-canvas] img')].every(i=>i.complete&&i.naturalWidth>0));const r=await scene.evaluate(el=>{const rect=e=>e.getBoundingClientRect(),pods=[...el.querySelectorAll('[data-spatial-uid]')],images=pods.map(p=>p.querySelector('img'));const rack=[...el.querySelectorAll('[data-iso-bank="0"] button[aria-label^="Node /"] img')];const hardware=[...images,...rack].map(rect);return{count:pods.length,deckArt:[...el.querySelectorAll('[data-spatial-deck]')].every(b=>b.querySelector('img[src="/spatial/deck.svg"]')),rackSeated:rack.length===2&&rack.every(i=>i.closest('[data-spatial-deck]')),minSize:Math.min(...images.map(i=>rect(i).width)),labels:pods.every(p=>{const small=p.querySelector('small');return getComputedStyle(p).flexDirection==='column'&&rect(small).width>20&&rect(small).height>8&&small.scrollHeight<=small.clientHeight+1}),bounded:images.every(i=>{const a=rect(i),b=rect(i.closest('[data-spatial-deck]'));return a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1}),overlap:hardware.some((a,i)=>hardware.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.75&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.75)),overflow:document.documentElement.scrollWidth>innerWidth+2}});assert(r.deckArt&&r.rackSeated&&r.minSize>=59&&r.labels&&r.bounded&&!r.overlap&&!r.overflow,JSON.stringify(r));return r};
+ await run('kubectl scale deployment web --replicas=4');await tick();const small=await geometry(4);
+ await button('Load Service YAML').click();await button('Apply YAML →').click();await tick();await scene.locator('[data-spatial-scene-route]').first().waitFor();assert.equal(await scene.locator('[data-spatial-scene-route]').count(),4);
+ // Verify graph targets exactly equal the existing ready target inventory.
+ const graph=await scene.locator('[data-spatial-scene-route]').evaluateAll(es=>es.map(e=>e.dataset.spatialSceneRoute).sort());const list=await page.locator('[data-route-target]').evaluateAll(es=>es.map(e=>e.dataset.routeTarget).sort());assert.deepEqual(graph,list);
+ const anchors=()=>scene.locator('[data-spatial-uid]').evaluateAll(es=>Object.fromEntries(es.map(e=>{let b=e.closest('[data-iso-bank]'),s=e.closest('[data-spatial-slot]');return[e.dataset.spatialUid,[b.style.left,b.style.top,s.style.left,s.style.top]]})));const before=await anchors();
+ await button('Zoom in').click();await button('Reset spatial zoom').click();assert.deepEqual(await anchors(),before);
+ // Capture the true production component; user must compare visually before publication.
+ await page.screenshot({path:`phase78-${engine}-${profile}-four-pods.png`,fullPage:true});
+ await run('kubectl scale deployment web --replicas=64');await tick();const large=await geometry(64);const after=await anchors();for(const id of Object.keys(before))if(id in after)assert.deepEqual(after[id],before[id]);
+ await button('Resume auto time').click();await page.waitForTimeout(800);const quiet=await scene.evaluate(async e=>{let n=0;const o=new MutationObserver(r=>n+=r.length);o.observe(e,{subtree:true,attributes:true,childList:true,characterData:true});await new Promise(r=>setTimeout(r,5200));o.disconnect();return n});assert.equal(quiet,0);assert.deepEqual(errors,[]);console.log('PHASE78_FIDELITY_PASS',engine,profile,{small,large,quiet});
+}finally{await browser.close()}

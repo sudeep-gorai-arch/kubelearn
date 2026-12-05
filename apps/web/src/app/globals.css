@@ -729,3 +729,6 @@ p{color:rgb(var(--muted))}
 /* Keep the terminal gutter and empty node area stable during background reconciliation. */
 .lab-workspace[data-engine=kubesim] .sim-output{scrollbar-gutter:stable;overscroll-behavior:contain}
 .lab-workspace[data-engine=kubesim] .sim-node .sim-pods{min-height:52px;align-items:center}
+
+/* Phase 7.8: restore the approved wider scene/terminal composition, standalone Spatial only. */
+@media(min-width:1051px){.lab-standalone .lab-main-grid[data-topology-mode="spatial"]{grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}}
